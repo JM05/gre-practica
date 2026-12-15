@@ -1111,12 +1111,15 @@ A.speak = el => {
   speechSynthesis.speak(u);
 };
 function ttsReset() {
-  try { if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); speechSynthesis.resume(); } catch (e) {}
+  try {
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+    if (speechSynthesis.paused) speechSynthesis.resume();
+  } catch (e) {}
 }
 function ttsWatch(u) {
   let started = false;
   u.addEventListener('start', () => { started = true; });
-  setTimeout(() => { if (!started && !speechSynthesis.speaking) toast('No pude reproducir la voz. En iPhone, revisa que no esté en modo silencio y que el volumen esté arriba.'); }, 2000);
+  setTimeout(() => { if (!started && !speechSynthesis.speaking) toast(IS_IOS ? 'No pude reproducir la voz. Revisa que el iPhone no esté en modo silencio y que el volumen esté arriba. Si sigue sin sonar, prueba abriendo tu link en Safari.' : 'No pude reproducir la voz. Revisa el volumen de tu equipo.'); }, 2000);
 }
 A.extra = () => { A.start(); };
 A.etsAdd = () => { const e = readEtsForm('p'); if (!e) return; S.ets.push(e); save(); toast('Registro guardado.'); render(); };
@@ -1584,11 +1587,16 @@ const wordCount = t => (String(t || '').trim().match(/\S+/g) || []).length;
 
 /* ===== Voz (text-to-speech del navegador) ===== */
 function hasTTS() { return typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined'; }
+// En iPhone y iPad la lista trae voces que no están descargadas o voces de efectos, y con ellas no suena nada.
+// Ahí no elegimos voz: con lang = 'en-US' el sistema usa su voz en inglés, que siempre está instalada.
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const NOVELTY = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Junior|Ralph|Fred|Kathy)\b/i;
 function enVoices() {
-  if (!hasTTS()) return [];
-  const all = speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang));
+  if (!hasTTS() || IS_IOS) return [];
+  const all = speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang) && !NOVELTY.test(v.name));
   const us = all.filter(v => /US/i.test(v.lang));
-  return (us.length ? us : all).sort((a, b) => (b.localService ? 1 : 0) - (a.localService ? 1 : 0));
+  const score = v => (v.default ? 2 : 0) + (v.localService ? 1 : 0);
+  return (us.length ? us : all).sort((a, b) => score(b) - score(a));
 }
 let speaking = false, speakToken = 0;
 function speakLines(lines, onDone) {
