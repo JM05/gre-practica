@@ -1111,6 +1111,7 @@ A.speak = el => {
   speechSynthesis.speak(u);
 };
 function ttsReset() {
+  unlockIOSAudio();
   try {
     if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
     if (speechSynthesis.paused) speechSynthesis.resume();
@@ -1119,7 +1120,7 @@ function ttsReset() {
 function ttsWatch(u) {
   let started = false;
   u.addEventListener('start', () => { started = true; });
-  setTimeout(() => { if (!started && !speechSynthesis.speaking) toast(IS_IOS ? 'No pude reproducir la voz. Revisa que el iPhone no esté en modo silencio y que el volumen esté arriba. Si sigue sin sonar, prueba abriendo tu link en Safari.' : 'No pude reproducir la voz. Revisa el volumen de tu equipo.'); }, 2000);
+  setTimeout(() => { if (!started && !speechSynthesis.speaking) toast(isIOS() ? 'No pude reproducir la voz. Quita el modo silencio del iPhone y sube el volumen.' : 'No pude reproducir la voz. Revisa el volumen de tu equipo.'); }, 2000);
 }
 A.extra = () => { A.start(); };
 A.etsAdd = () => { const e = readEtsForm('p'); if (!e) return; S.ets.push(e); save(); toast('Registro guardado.'); render(); };
@@ -1448,10 +1449,12 @@ function vocabStatus(v) {
   if (r.due <= t) return {k: 'due', txt: 'Repasar hoy'};
   return {k: 'learn', txt: 'Repaso en ' + plural(diffDays(t, r.due), ['día', 'días'])};
 }
+function iosSoundNote() { return isIOS() ? '<p class="note">¿No oyes la palabra al tocar Escuchar? Quita el modo silencio del iPhone y sube el volumen.</p>' : ''; }
 function vVocab() {
   const counts = {new: 0, due: 0, learn: 0, ok: 0};
   VOCAB.forEach(v => counts[vocabStatus(v).k]++);
   return '<div class="card"><h1>Vocabulario</h1><p class="muted">' + VOCAB.length + ' palabras frecuentes en el GRE, con traducción y notas de falsos amigos. Las que aparecen en tus sesiones siguen un calendario de repaso.</p>' +
+    iosSoundNote() +
     '<div class="stats">' + statTile('Dominadas', counts.ok) + statTile('Aprendiendo', counts.learn) + statTile('Por repasar hoy', counts.due) + statTile('Nuevas', counts.new) + '</div>' +
     '<div class="row"><input id="vsearch" class="grow" placeholder="Buscar en inglés o español"><select id="vfilter"><option value="all">Todas</option><option value="due">Por repasar hoy</option><option value="learn">Aprendiendo</option><option value="ok">Dominadas</option><option value="new">Nuevas</option><option value="ff">Falsos amigos</option></select></div>' +
     '<div id="vlist" class="vlist"></div></div>';
@@ -1589,10 +1592,22 @@ const wordCount = t => (String(t || '').trim().match(/\S+/g) || []).length;
 function hasTTS() { return typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined'; }
 // En iPhone y iPad la lista trae voces que no están descargadas o voces de efectos, y con ellas no suena nada.
 // Ahí no elegimos voz: con lang = 'en-US' el sistema usa su voz en inglés, que siempre está instalada.
-const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+// En iPhone el modo silencio apaga la voz de las páginas. Pedir el audio como "reproducción" y tocar un sonido
+// mudo en el mismo toque a veces hace que la voz suene igual. No siempre funciona: depende de la versión de iOS.
+let iosSilent = null;
+function unlockIOSAudio() {
+  if (!isIOS()) return;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  try {
+    if (!iosSilent) { iosSilent = new Audio('data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA=='); iosSilent.setAttribute('playsinline', ''); }
+    iosSilent.currentTime = 0;
+    const pr = iosSilent.play(); if (pr && pr.catch) pr.catch(() => {});
+  } catch (e) {}
+}
 const NOVELTY = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Junior|Ralph|Fred|Kathy)\b/i;
 function enVoices() {
-  if (!hasTTS() || IS_IOS) return [];
+  if (!hasTTS() || isIOS()) return [];
   const all = speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang) && !NOVELTY.test(v.name));
   const us = all.filter(v => /US/i.test(v.lang));
   const score = v => (v.default ? 2 : 0) + (v.localService ? 1 : 0);
