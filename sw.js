@@ -2,7 +2,7 @@
    Guarda una copia de la app para que abra sin internet.
    La página se busca primero en internet (así ves siempre la versión más nueva que subas)
    y, si no hay conexión, usa la copia guardada. Las llamadas a tu script de Google no pasan por aquí. */
-const CACHE = 'practica-v4';
+const CACHE = 'practica-v5';
 const SHELL = [
   './',
   './index.html',

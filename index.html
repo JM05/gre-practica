@@ -1658,12 +1658,55 @@ function vProgress() {
   const etsN = S.ets.length;
   const tAll = ['ctw', 'tdaily', 'tlisten', 'tbuild', 'twrite', 'trepeat', 'tinterview'].map(k => { const a = accType(k), w = accType(k, 7); return bar(INFO[k].name + (SELF_TYPES.includes(k) ? ' *' : ''), a.n ? pct(a.c, a.n) : null, a.n ? (k === 'ctw' ? plural(a.n, ['palabra', 'palabras']) : k === 'trepeat' ? plural(a.n, ['frase', 'frases']) : SELF_TYPES.includes(k) ? plural(a.n, ['punto revisado', 'puntos revisados']) : plural(a.n, ['respuesta', 'respuestas'])) + (w.n ? ' · 7 días: ' + pct(w.c, w.n) + '%' : '') : 'sin datos aún'); }).join('');
   const toeflCard = '<div class="card"><h2>TOEFL iBT por tarea</h2>' + tAll + '<p class="muted small">* Writing, Listen and Repeat y la entrevista se califican con tu propia revisión, así que úsalos para ver tendencia, no como calificación oficial.</p>' +
-    (S.writing.length ? '<details><summary>Tus últimos textos (' + S.writing.length + ')</summary>' + S.writing.slice().reverse().map(w => '<details class="vitem"><summary><strong>' + esc((QMAP[w.id] || {}).title || 'Texto') + '</strong><span class="ves">' + fmtDate(w.date) + ' · ' + plural(w.words, ['palabra', 'palabras']) + (w.score ? ' · revisión ' + w.score : '') + '</span></summary><div class="vbody mytext">' + esc(w.text) + '</div></details>').join('') + '</details>' : '') + '</div>';
+    writingList() + '</div>';
   return '<div class="card"><h1>Progreso</h1><div class="stats">' + statTile('Racha', plural(streak(), ['día', 'días'])) + statTile('Sesiones completas', S.sessions.length) + statTile('Palabras dominadas', vb.ok + ' de ' + VOCAB.length) + statTile('Sets de libros', etsN, etsN ? BOOKS.map(([k, l]) => [l, S.ets.filter(e => bookOf(e) === k).length]).filter(x => x[1]).map(x => x[0] + ': ' + x[1]).join(' · ') : '') + '</div></div>' +
     fbCard() + '<div class="card"><h2>GRE: precisión por tipo</h2>' + all + rec + '</div>' + toeflCard +
     '<div class="card"><h2>Minutos de práctica, últimos 14 días</h2>' + chart + '</div>' +
     '<div class="card"><h2>Banco de preguntas</h2><p class="muted">Has visto ' + Object.keys(S.q).filter(id => QMAP[id]).length + ' de ' + Object.keys(QMAP).length + ' ejercicios y ' + (VOCAB.length - vb.new) + ' de ' + VOCAB.length + ' palabras. Las que fallas vuelven a salir a los dos días.</p></div>';
 }
+
+/* ===== Tus últimos textos y corrección de calificación =====
+   Si al revisar un texto aquí en el chat la calificación real es otra, la corriges en la app:
+   se cambia el puntaje del texto, el progreso de ese ejercicio y el del día, y se sincroniza a Drive como siempre. */
+let fixOpen = -1, writingOpen = false;
+function parseScore(sc) { const m = /^(\d+)\/(\d+)$/.exec(String(sc || '')); return m ? {c: Number(m[1]), n: Number(m[2])} : null; }
+function writingMax(w) { const p = parseScore(w.score); if (p) return p.n; const it = QMAP[w.id]; return it && CHECKS[it.kind] ? CHECKS[it.kind].length : 5; }
+function writingList() {
+  if (!S.writing.length) return '';
+  const items = S.writing.map((w, k) => ({w, k})).reverse().map(({w, k}) => {
+    const n = writingMax(w), p = parseScore(w.score);
+    const fixed = w.fix ? '<p class="note small">Calificación corregida el ' + fmtDate(w.fix.date) + ': <strong>' + esc(w.score) + '</strong> (tu revisión fue ' + esc(w.fix.orig || 'sin calificar') + ').' + (w.fix.note ? ' Qué falló: ' + esc(w.fix.note) : '') + '</p>' : '';
+    const form = fixOpen === k ? '<div class="form"><label>Calificación correcta<select id="fixScore">' +
+        Array.from({length: n + 1}, (_, c) => n - c).map(c => '<option value="' + c + '"' + (p && p.c === c ? ' selected' : '') + '>' + c + '/' + n + '</option>').join('') + '</select></label>' +
+        '<label class="wide">Nota corta (qué falló)<input id="fixNote" maxlength="200" value="' + esc(w.fix ? w.fix.note : '') + '" placeholder="Ej.: gramática, cambié datos del enunciado, muy corto"></label></div>' +
+        '<div class="row"><button class="btn primary" data-act="fixSave" data-k="' + k + '">Guardar corrección</button><button class="btn ghost" data-act="fixCancel">Cancelar</button></div>'
+      : '<div class="row"><button class="btn small" data-act="fixOpen" data-k="' + k + '">' + (w.fix ? 'Cambiar corrección' : 'Corregir calificación') + '</button></div>';
+    return '<details class="vitem"' + (fixOpen === k ? ' open' : '') + '><summary><strong>' + esc((QMAP[w.id] || {}).title || 'Texto') + '</strong><span class="ves">' + fmtDate(w.date) + ' · ' + plural(w.words, ['palabra', 'palabras']) +
+      (w.score ? ' · revisión ' + esc(w.score) + (w.fix ? ' (corregida)' : '') : ' · sin calificar') + '</span></summary><div class="vbody"><div class="mytext">' + esc(w.text) + '</div>' + fixed + form + '</div></details>';
+  }).join('');
+  return '<details id="writingBox"' + (writingOpen || fixOpen >= 0 ? ' open' : '') + '><summary>Tus últimos textos (' + S.writing.length + ')</summary>' + items + '</details>';
+}
+A.fixOpen = el => { fixOpen = Number(el.dataset.k); writingOpen = true; render(); };
+A.fixCancel = () => { fixOpen = -1; render(); };
+A.fixSave = el => {
+  const k = Number(el.dataset.k), w = S.writing[k]; if (!w) return;
+  const n = writingMax(w), c = Math.max(0, Math.min(n, parseInt(($('#fixScore') || {}).value, 10)));
+  if (isNaN(c)) return;
+  const note = String(($('#fixNote') || {}).value || '').trim().slice(0, 200);
+  const p = parseScore(w.score);
+  const dn = p ? 0 : n, dc = c - (p ? p.c : 0);
+  // Progreso del ejercicio y del día del texto: solo cambia la diferencia de esta corrección.
+  const r = S.q[w.id] || (S.q[w.id] = {n: 0, c: 0, last: w.date});
+  r.n += dn; r.c = Math.max(0, Math.min(r.n, r.c + dc)); r.ok = c >= n - 1;
+  const d = S.days[w.date] || (S.days[w.date] = {secs: 0, t: {}});
+  const t = d.t.twrite || (d.t.twrite = {n: 0, c: 0});
+  t.n += dn; t.c = Math.max(0, Math.min(t.n, t.c + dc));
+  w.fix = {date: today(), orig: w.fix ? w.fix.orig : (w.score || ''), note};
+  w.score = c + '/' + n;
+  fixOpen = -1; writingOpen = true; save(); toast('Calificación corregida a ' + w.score + '.'); render();
+  syncAfterSession();
+};
+document.addEventListener('toggle', e => { if (e.target && e.target.id === 'writingBox') writingOpen = e.target.open; }, true);
 
 function vSettings() {
   const m = S.settings.minutes;
