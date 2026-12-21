@@ -1136,7 +1136,8 @@ A.extra = () => { A.start(); };
 A.etsAdd = () => {
   const e = readEtsForm('p'); if (!e) return;
   const sec = swSecs(); let msg = 'Registro guardado.';
-  if (!e.minutes && sec >= 1) { e.minutes = Math.max(1, Math.round(sec / 60)); msg = 'Registro guardado con ' + plural(e.minutes, ['minuto', 'minutos']) + ' del cronómetro.'; }
+  const mIn = $('#pMinutes'), auto = !!(mIn && mIn.dataset.auto === '1');
+  if ((!e.minutes || auto) && sec >= 1) { e.minutes = Math.max(1, Math.round(sec / 60)); msg = 'Registro guardado con ' + plural(e.minutes, ['minuto', 'minutos']) + ' del cronómetro.'; }
   S.ets.push(e); if (sec >= 1) swClear(); save(); toast(msg); render();
 };
 A.etsDel = el => { const k = Number(el.dataset.k); ask('¿Borrar este registro de tus libros?', 'Borrar', () => { S.ets.splice(k, 1); save(); render(); }, true); };
@@ -1195,6 +1196,7 @@ document.addEventListener('click', e => {
   const f = A[el.dataset.act]; if (f) { e.preventDefault(); f(el, e); }
 });
 document.addEventListener('input', e => {
+  if (e.target.id === 'pMinutes') delete e.target.dataset.auto;
   if (e.target.id === 'numIn' && S.current) { S.current.sel = e.target.value; const b = $('#checkBtn'); if (b) b.disabled = !isComplete('quant', item(), S.current.sel); }
   if (e.target.id === 'vsearch' || e.target.id === 'vfilter') renderVocabList();
   onToeflInput(e);
@@ -1512,7 +1514,7 @@ function vEts() {
     '<tr><td>' + fmtDate(e.date) + '</td><td>' + BOOK_NAME[bookOf(e)] + '</td><td>' + esc(e.section) + '</td><td>' + esc(e.source) + '</td><td class="r">' + e.correct + '/' + e.total + ' (' + pct(e.correct, e.total) + '%)</td><td class="r">' + (e.minutes ? e.minutes + ' min' : '') + '</td><td>' + esc(e.notes) + '</td><td><button class="btn small ghost" data-act="etsDel" data-k="' + k + '">Borrar</button></td></tr>').join('');
   return '<div class="card"><h1>Libros</h1><p class="muted">Resuelve tus sets en papel o en su plataforma y registra aquí cada uno para que cuente en tu progreso. Usa ETS oficial para medir cómo vas, porque son preguntas como las del examen. Kaplan y otros libros sirven para practicar más volumen. Las preguntas se quedan en tus libros; aquí solo guardas tus resultados y tus notas.</p></div>' +
     swCard() +
-    '<div class="card"><h2>Registrar un set</h2>' + etsForm('p', true) + '<p class="muted small">Si dejas Minutos vacío, se usa el tiempo del cronómetro.</p><div class="row"><button class="btn primary" data-act="etsAdd">Guardar registro</button></div></div>' +
+    '<div class="card"><h2>Registrar un set</h2>' + etsForm('p', true) + '<p class="muted small">Si pausas el cronómetro, Minutos se llena solo. Puedes cambiarlo antes de guardar.</p><div class="row"><button class="btn primary" data-act="etsAdd">Guardar registro</button></div></div>' +
     secCard + (rows ? '<div class="card"><h2>Historial</h2><div class="tablewrap"><table class="tbl"><tr><th>Fecha</th><th>Libro</th><th>Sección</th><th>Set</th><th class="r">Resultado</th><th class="r">Tiempo</th><th>Notas</th><th></th></tr>' + rows + '</table></div></div>' : '');
 }
 
@@ -1527,7 +1529,7 @@ function swFmt(s) { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.
 function swClear() { SW = {acc: 0, ts: null}; swStore(); swPaint(); }
 function swCard() {
   return '<div class="card"><h2>Cronómetro</h2><div class="swcard"><div class="swtime" id="swTime">' + swFmt(swSecs()) + '</div><div class="swbtns" id="swBtns"></div></div>' +
-    '<p class="muted small">Sigue contando aunque cambies de pestaña o bloquees el celular. Al guardar el registro se usan sus minutos y vuelve a cero.</p></div>';
+    '<p class="muted small">Sigue contando aunque cambies de pestaña o bloquees el celular. Cuando termines el set, toca Parar y registrar: los minutos pasan solos al registro y el cronómetro vuelve a cero al guardar.</p></div>';
 }
 function swPaint() {
   const run = !!SW.ts, secs = swSecs();
@@ -1537,14 +1539,32 @@ function swPaint() {
     const st = (run ? 'run' : 'stop') + (secs >= 1 ? '1' : '0');
     if (b.dataset.st !== st) {
       b.dataset.st = st;
-      b.innerHTML = (run ? '<button class="btn" data-act="swPause">Pausar</button>' : '<button class="btn primary" data-act="swStart">' + (secs >= 1 ? 'Seguir' : 'Iniciar') + '</button>') +
-        (secs >= 1 ? '<button class="btn ghost" data-act="swReset">Reiniciar</button>' : '');
+      b.innerHTML = run ? '<button class="btn primary" data-act="swLog">Parar y registrar</button><button class="btn" data-act="swPause">Pausar</button>'
+        : secs >= 1 ? '<button class="btn primary" data-act="swLog">Registrar este set</button><button class="btn" data-act="swStart">Seguir</button><button class="btn ghost" data-act="swReset">Reiniciar</button>'
+        : '<button class="btn primary" data-act="swStart">Iniciar</button>';
     }
   }
-  const m = $('#pMinutes'); if (m) m.placeholder = secs >= 1 ? 'Cronómetro: ' + plural(Math.max(1, Math.round(secs / 60)), ['min', 'min']) : 'Del cronómetro';
+  const m = $('#pMinutes');
+  if (m) {
+    m.placeholder = secs >= 1 ? 'Cronómetro: ' + plural(Math.max(1, Math.round(secs / 60)), ['min', 'min']) : 'Del cronómetro';
+    if (m.dataset.auto === '1' && (run || secs < 1)) { m.value = ''; delete m.dataset.auto; }
+    else if (!run && secs >= 1) swFill();
+  }
   const nb = $('#navBooks'); if (nb) nb.classList.toggle('swrun', run);
 }
 A.swStart = () => { if (!SW.ts) { SW.ts = Date.now(); swStore(); } swPaint(); };
+// Al pausar, los minutos pasan solos al campo Minutos del registro (si no escribiste otros).
+function swFill() {
+  const m = $('#pMinutes'), secs = swSecs(); if (!m || secs < 1) return;
+  if (m.value === '' || m.dataset.auto === '1') { m.value = String(Math.max(1, Math.round(secs / 60))); m.dataset.auto = '1'; }
+}
+A.swLog = () => {
+  A.swPause();
+  const f = $('#pCorrect'); if (!f) return;
+  try { f.scrollIntoView({behavior: 'smooth', block: 'center'}); } catch (e) {}
+  try { f.focus({preventScroll: true}); } catch (e) { f.focus(); }
+  toast('Llena aciertos y total, y toca Guardar registro.');
+};
 A.swPause = () => { if (SW.ts) { SW.acc = swSecs(); SW.ts = null; swStore(); } swPaint(); };
 A.swReset = () => { swClear(); };
 setInterval(swPaint, 500);
