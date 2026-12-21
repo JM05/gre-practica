@@ -2,7 +2,7 @@
    Guarda una copia de la app para que abra sin internet.
    La página se busca primero en internet (así ves siempre la versión más nueva que subas)
    y, si no hay conexión, usa la copia guardada. Las llamadas a tu script de Google no pasan por aquí. */
-const CACHE = 'practica-v1';
+const CACHE = 'practica-v3';
 const SHELL = [
   './',
   './index.html',
@@ -32,7 +32,8 @@ function isPage(req, url) {
 // Primero internet; si tarda más de 4 segundos o no hay conexión, la copia guardada.
 async function networkFirst(req) {
   const cache = await caches.open(CACHE);
-  const fromNet = fetch(req).then((res) => {
+  // cache: 'no-cache' pide a GitHub la versión actual en lugar de una copia guardada por el navegador (hasta 10 min vieja).
+  const fromNet = fetch(req.url, {cache: 'no-cache', credentials: 'same-origin'}).then((res) => {
     if (res && res.ok) cache.put('./index.html', res.clone());
     return res;
   });

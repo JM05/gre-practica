@@ -70,6 +70,7 @@ p{margin:0 0 10px}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
 .d-vocab{background:var(--c-vocab)} .d-tc{background:var(--c-tc)} .d-se{background:var(--c-se)} .d-rc{background:var(--c-rc)} .d-quant{background:var(--c-quant)} .d-ets{background:var(--c-ets)}
 .note{background:var(--accent-soft);border-radius:10px;padding:10px 14px;font-size:15px;margin:10px 0}
+.fb{border-left:4px solid var(--line);padding:2px 0 2px 12px;margin:14px 0}.fb h3{margin:0 0 4px;font-size:16px}.fb ul{margin:0;padding-left:18px}.fb li{margin:5px 0;line-height:1.45}.fb-go{border-left-color:#2e9b5f}.fb-stop{border-left-color:#c2402b}.fb-chg{border-left-color:#c27a12}
 .check{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:15px;cursor:pointer}
 .check input{width:17px;height:17px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
@@ -91,6 +92,11 @@ p{margin:0 0 10px}
 .stop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
 .timer{font-variant-numeric:tabular-nums;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:14px}
 .timer.over{color:var(--warn);border-color:var(--warn)}
+.swcard{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.swtime{font-variant-numeric:tabular-nums;font-size:34px;font-weight:700;letter-spacing:.5px;line-height:1.1}
+.swtime.run{color:var(--accent)}
+.swbtns{display:flex;gap:8px;flex-wrap:wrap}
+#nav button.swrun::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#4ade80;margin-left:6px;vertical-align:middle}
 .q .stem{font-family:Georgia,"Times New Roman",serif;font-size:18.5px;line-height:1.7;margin-bottom:14px}
 .prompt{color:var(--muted);font-size:14.5px}
 .blank{display:inline-block;min-width:110px;border-bottom:2px solid var(--text);text-align:center;padding:0 6px;line-height:1.3;font-style:italic}
@@ -226,7 +232,7 @@ details summary{cursor:pointer}
   <nav id="nav">
     <button data-act="nav" data-view="home">Hoy</button>
     <button data-act="nav" data-view="vocab">Vocabulario</button>
-    <button data-act="nav" data-view="ets">Libro ETS</button>
+    <button data-act="nav" data-view="ets" id="navBooks">Libros</button>
     <button data-act="nav" data-view="progress">Progreso</button>
     <button data-act="nav" data-view="settings">Ajustes</button>
   </nav>
@@ -777,9 +783,13 @@ const INFO = {
     tip: 'Escucha la frase una vez y repítela en voz alta, igual, con el mismo ritmo. En el examen tienes entre 8 y 12 segundos. Después ves el texto y calificas si la dijiste completa.'},
   tinterview: {name: 'Take an Interview', per: 1.25, unit: ['pregunta', 'preguntas'], toefl: true,
     tip: 'Contesta cada pregunta en voz alta durante 45 segundos. Una estructura que funciona: tu respuesta en una oración, una razón, un ejemplo personal y una frase de cierre. Grabarte con el celular ayuda mucho a notar pausas y errores.'},
-  ets: {name: 'Tu libro ETS', per: 8, unit: ['set', 'sets'],
-    tip: 'Toma un set de tu material oficial de ETS (por ejemplo, una lectura o un bloque de Text Completion), cronométrate con el reloj de arriba y registra tu resultado al terminar.'}
+  ets: {name: 'Tus libros', per: 8, unit: ['set', 'sets'],
+    tip: 'Toma un set de uno de tus libros (por ejemplo, una lectura o un bloque de Text Completion), cronométrate con el reloj de arriba y registra tu resultado al terminar. Si quieres medir cómo vas, usa tu material oficial de ETS.'}
 };
+/* Libros: los registros viven en S.ets (nombre viejo, se queda así para no romper respaldos ni Drive). Los que no tienen libro son de ETS. */
+const BOOKS = [['ets', 'ETS oficial'], ['kaplan', 'Kaplan'], ['otro', 'Otro']];
+const BOOK_NAME = {ets: 'ETS oficial', kaplan: 'Kaplan', otro: 'Otro'};
+const bookOf = e => (e && BOOK_NAME[e.book]) ? e.book : 'ets';
 const ETS_SECTIONS = ['Verbal: Text Completion', 'Verbal: Sentence Equivalence', 'Verbal: Reading Comprehension', 'Verbal: sección mixta', 'Quant', 'Writing (Issue)', 'Examen completo de práctica', 'TOEFL: Reading', 'TOEFL: Listening', 'TOEFL: Writing', 'TOEFL: Speaking', 'TOEFL: examen completo'];
 const ROMAN = ['i', 'ii', 'iii'];
 const LETTERS = 'ABCDEFGH';
@@ -813,7 +823,7 @@ const plural = (n, u) => n + ' ' + (n === 1 ? u[0] : u[1]);
 /* ===== Estado ===== */
 function defaults() {
   return {version: 1, created: today(), settings: {minutes: 30, newWords: 8, examDate: '', focus: 'mix', toeflDate: ''},
-    vocab: {}, q: {}, days: {}, sessions: [], ets: [], writing: [], trot: 0, focusDay: null, current: null, lastExport: '', savedAt: 0};
+    vocab: {}, q: {}, days: {}, sessions: [], ets: [], writing: [], trot: 0, focusDay: null, current: null, lastExport: '', fbSeen: '', savedAt: 0};
 }
 function normalize(s) {
   const d = defaults();
@@ -1123,13 +1133,19 @@ function ttsWatch(u) {
   setTimeout(() => { if (!started && !speechSynthesis.speaking) toast(isIOS() ? 'No pude reproducir la voz. Quita el modo silencio del iPhone y sube el volumen.' : 'No pude reproducir la voz. Revisa el volumen de tu equipo.'); }, 2000);
 }
 A.extra = () => { A.start(); };
-A.etsAdd = () => { const e = readEtsForm('p'); if (!e) return; S.ets.push(e); save(); toast('Registro guardado.'); render(); };
-A.etsDel = el => { const k = Number(el.dataset.k); ask('¿Borrar este registro de tu libro ETS?', 'Borrar', () => { S.ets.splice(k, 1); save(); render(); }, true); };
+A.etsAdd = () => {
+  const e = readEtsForm('p'); if (!e) return;
+  const sec = swSecs(); let msg = 'Registro guardado.';
+  if (!e.minutes && sec >= 1) { e.minutes = Math.max(1, Math.round(sec / 60)); msg = 'Registro guardado con ' + plural(e.minutes, ['minuto', 'minutos']) + ' del cronómetro.'; }
+  S.ets.push(e); if (sec >= 1) swClear(); save(); toast(msg); render();
+};
+A.etsDel = el => { const k = Number(el.dataset.k); ask('¿Borrar este registro de tus libros?', 'Borrar', () => { S.ets.splice(k, 1); save(); render(); }, true); };
 function readEtsForm(p) {
   const v = id => ($('#' + p + id) || {}).value;
   const total = parseInt(v('Total'), 10), correct = parseInt(v('Correct'), 10);
   if (!(total > 0) || isNaN(correct) || correct < 0 || correct > total) { toast('Revisa aciertos y total: los aciertos no pueden ser más que el total.'); return null; }
-  return {date: v('Date') || today(), section: v('Section'), source: (v('Source') || '').trim(), correct, total,
+  const book = BOOK_NAME[v('Book')] ? v('Book') : 'ets';
+  return {date: v('Date') || today(), book, section: v('Section'), source: (v('Source') || '').trim(), correct, total,
     minutes: parseInt(v('Minutes'), 10) || null, notes: (v('Notes') || '').trim()};
 }
 A.setMinutes = el => { S.settings.minutes = Number(el.dataset.m); save(); render(); toast('Sesión diaria: ' + el.dataset.m + ' minutos.'); };
@@ -1157,7 +1173,7 @@ function doImport(text) {
   try { s = JSON.parse(text); } catch (e) { toast('Ese archivo o texto no es un respaldo válido.'); return; }
   if (!s || s.version !== 1 || typeof s.q !== 'object' || typeof s.vocab !== 'object') { toast('Ese archivo o texto no es un respaldo de esta app.'); return; }
   const n = (s.sessions || []).length, e = (s.ets || []).length;
-  ask('Esto reemplaza el progreso de este navegador por el del respaldo (' + plural(n, ['sesión', 'sesiones']) + ', ' + plural(e, ['registro ETS', 'registros ETS']) + '). ¿Continuar?', 'Reemplazar', () => {
+  ask('Esto reemplaza el progreso de este navegador por el del respaldo (' + plural(n, ['sesión', 'sesiones']) + ', ' + plural(e, ['registro de libros', 'registros de libros']) + '). ¿Continuar?', 'Reemplazar', () => {
     pauseTimer(); S = normalize(s); view = 'home'; save(); render(); toast('Progreso importado.');
   });
 }
@@ -1244,7 +1260,7 @@ function vHome() {
   } else {
     const pv = previewPlan(etsChecked);
     const kind = pv.kind, other = kind === 'gre' ? 'toefl' : 'gre', focus = S.settings.focus || 'mix';
-    const rows = pv.rows.map(r => '<li><span class="dot d-' + r.type + '"></span><span class="pl-name">' + INFO[r.type].name + '</span><span class="pl-n">' + (r.type === 'ets' ? '1 set de tu libro' : r.label ? esc(r.label) : plural(r.n, INFO[r.type].unit) + (r.extra ? ' · ' + r.extra : '')) + '</span><span class="pl-m">~' + r.min + ' min</span></li>').join('');
+    const rows = pv.rows.map(r => '<li><span class="dot d-' + r.type + '"></span><span class="pl-name">' + INFO[r.type].name + '</span><span class="pl-n">' + (r.type === 'ets' ? '1 set de tus libros' : r.label ? esc(r.label) : plural(r.n, INFO[r.type].unit) + (r.extra ? ' · ' + r.extra : '')) + '</span><span class="pl-m">~' + r.min + ' min</span></li>').join('');
     const focusBar = '<div class="focusbar"><span class="muted small">Enfoque</span><div class="seg sm">' + [['gre', 'GRE'], ['mix', 'Alternar'], ['toefl', 'TOEFL']].map(([f, l]) => '<button class="' + (f === focus ? 'on' : '') + '" data-act="setFocus" data-f="' + f + '">' + l + '</button>').join('') + '</div>' +
       (focus === 'mix' ? '<span class="muted small">Un día GRE y uno TOEFL. <button class="linkbtn" data-act="swapToday">Hoy prefiero ' + KNAME[other] + '</button></span>' : '') + '</div>';
     hero = '<div class="card hero">' +
@@ -1252,7 +1268,7 @@ function vHome() {
       (doneToday ? '<p>Ya hiciste tu práctica de hoy. Si te sobra tiempo, puedes hacer una sesión extra; si no, nos vemos mañana.</p>' : '') +
       '<ul class="plan">' + rows + '</ul>' +
       (pv.note ? '<p class="note">' + esc(pv.note) + '</p>' : '') +
-      '<label class="check"><input type="checkbox" id="useEts"' + (etsChecked ? ' checked' : '') + '> ' + (kind === 'toefl' ? 'Hoy uso mi material ETS en lugar de la parte de Reading' : 'Hoy uso mi libro ETS en lugar de la lectura') + '</label>' +
+      '<label class="check"><input type="checkbox" id="useEts"' + (etsChecked ? ' checked' : '') + '> ' + (kind === 'toefl' ? 'Hoy uso mi material ETS en lugar de la parte de Reading' : 'Hoy hago un set de mis libros en lugar de la lectura') + '</label>' +
       '<div class="row"><button class="btn primary big" data-act="start">' + (doneToday ? 'Hacer una sesión extra' : 'Empezar sesión') + '</button>' + (syncOn() ? '<button class="btn ghost" data-act="saveClose">Guardar y cerrar</button>' : '') + '</div>' + syncNote() +
       '</div>';
   }
@@ -1271,17 +1287,18 @@ function vHome() {
   }
   const recentEts = S.ets.some(e => diffDays(e.date, t) < 7);
   if (S.sessions.length >= 3 && !recentEts && !cur) {
-    notes += '<div class="card soft">Esta semana no has registrado práctica de tu libro ETS. Puedes marcar la casilla de arriba para cambiar la lectura de hoy por un set oficial.</div>';
+    notes += '<div class="card soft">Esta semana no has registrado práctica de tus libros. Puedes marcar la casilla de arriba para cambiar la lectura de hoy por un set de tu libro.</div>';
   }
   if (!hasProgress && !S.ets.length) {
     notes += '<div class="card"><h2>Cómo funciona</h2><ul class="howto">' +
       '<li><strong>Una sesión al día, GRE o TOEFL.</strong> Con “Alternar”, un día practicas GRE (verbal, una lectura y algo de quant) y el siguiente TOEFL (reading, listening, oraciones y un ejercicio para escribir o hablar). El vocabulario es el mismo para los dos.</li>' +
       '<li><strong>Si faltas un día, no se acumula nada.</strong> La sesión siempre dura lo mismo; la app elige qué repasar.</li>' +
       '<li><strong>Las que fallas regresan.</strong> Las preguntas que fallas vuelven a salir unos días después, y las palabras siguen un calendario de repaso.</li>' +
-      '<li><strong>Tu libro ETS cuenta.</strong> Registra en “Libro ETS” los sets que hagas de tu material oficial.</li>' +
+      '<li><strong>Tus libros cuentan.</strong> Registra en “Libros” los sets que hagas de ETS, Kaplan u otro libro.</li>' +
       '<li><strong>Tu progreso vive en este navegador.</strong> Para pasarlo entre la compu del trabajo y la de casa, conecta tu Google Drive en Ajustes o usa el respaldo manual.</li>' +
       '</ul></div>';
   }
+  notes = fbHomeNote() + notes;
   return hero + stats + notes;
 }
 
@@ -1301,7 +1318,7 @@ function vSession() {
       '<div class="tip"><strong>Estrategia</strong><p>' + INFO[blk.type].tip + '</p></div>' +
       '<div class="row"><button class="btn primary big" data-act="blockGo">Empezar bloque</button><button class="btn ghost" data-act="blockSkip">Saltar este bloque</button><button class="btn ghost" data-act="pause">Pausar</button></div></div>';
   }
-  const top = '<div class="stop" id="sessionTop"><div><strong>' + INFO[blk.type].name + '</strong> <span class="muted">· ' + (blk.type === 'ets' ? 'set de tu libro' : (cur.i + 1) + ' de ' + blk.items.length) + '</span></div>' +
+  const top = '<div class="stop" id="sessionTop"><div><strong>' + INFO[blk.type].name + '</strong> <span class="muted">· ' + (blk.type === 'ets' ? 'set de tus libros' : (cur.i + 1) + ' de ' + blk.items.length) + '</span></div>' +
     '<div class="row tight"><span id="timer" class="timer">' + fmtTime(blk.elapsed) + ' / ' + fmtTime(blockMinutes(blk) * 60) + '</span><button class="btn small ghost" data-act="pause">Pausar</button></div></div>';
   let body = '';
   if (blk.type === 'vocab') body = qVocab();
@@ -1413,19 +1430,21 @@ function qQuant() {
   const exp = fb ? '<p class="ans">Respuesta: <strong>' + ansTxt + '</strong></p><p>' + esc(it.exp) + '</p>' : '';
   return '<div class="card q">' + body + checkRow() + feedback(exp) + '</div>';
 }
-function etsForm(p, withMinutes) {
+function etsForm(p, withMinutes, defBook) {
+  defBook = defBook || lastBook();
   return '<div class="form">' +
     '<label>Fecha<input type="date" id="' + p + 'Date" value="' + today() + '"></label>' +
+    '<label>Libro<select id="' + p + 'Book">' + BOOKS.map(([k, l]) => '<option value="' + k + '"' + (k === defBook ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' +
     '<label>Sección<select id="' + p + 'Section">' + ETS_SECTIONS.map(s => '<option>' + esc(s) + '</option>').join('') + '</select></label>' +
-    '<label class="wide">Material y set<input id="' + p + 'Source" placeholder="Ej.: Official Guide, Verbal Practice Set 2, pág. 145"></label>' +
+    '<label class="wide">Capítulo, set o páginas<input id="' + p + 'Source" placeholder="Ej.: Verbal, cap. 4, págs. 120 a 126"></label>' +
     '<label>Aciertos<input type="number" min="0" id="' + p + 'Correct"></label>' +
     '<label>Total de preguntas<input type="number" min="1" id="' + p + 'Total"></label>' +
-    (withMinutes ? '<label>Minutos<input type="number" min="1" id="' + p + 'Minutes"></label>' : '') +
+    (withMinutes ? '<label>Minutos<input type="number" min="1" id="' + p + 'Minutes" placeholder="Del cronómetro"></label>' : '') +
     '<label class="wide">Notas (qué falló, palabras nuevas)<input id="' + p + 'Notes"></label></div>';
 }
 function qEts() {
-  return '<div class="card q"><p>Abre tu material de ETS, elige un set y resuélvelo con el reloj de arriba. Al terminar, registra tu resultado. Los minutos se toman del reloj.</p>' +
-    etsForm('s', false) + '<div class="row"><button class="btn primary" data-act="etsInSession">Guardar y seguir</button><button class="btn ghost" data-act="blockSkip">Hoy no, saltar</button></div></div>';
+  return '<div class="card q"><p>Abre uno de tus libros, elige un set y resuélvelo con el reloj de arriba. Al terminar, registra tu resultado. Los minutos se toman del reloj.</p>' +
+    etsForm('s', false, S.current && S.current.kind === 'toefl' ? 'ets' : lastBook()) + '<div class="row"><button class="btn primary" data-act="etsInSession">Guardar y seguir</button><button class="btn ghost" data-act="blockSkip">Hoy no, saltar</button></div></div>';
 }
 
 function vSummary() {
@@ -1474,20 +1493,139 @@ function renderVocabList() {
     : '<p class="muted">No hay palabras con ese filtro.</p>';
 }
 
+function lastBook() { const e = S.ets[S.ets.length - 1]; return e ? bookOf(e) : 'ets'; }
 function vEts() {
-  const bySec = {};
-  S.ets.forEach(e => { const r = bySec[e.section] || (bySec[e.section] = {n: 0, c: 0, sets: 0}); r.n += e.total; r.c += e.correct; r.sets++; });
-  const sum = Object.keys(bySec).length ? '<div class="stats">' + Object.keys(bySec).map(k => statTile(esc(k), pct(bySec[k].c, bySec[k].n) + '%', plural(bySec[k].sets, ['set', 'sets']) + ', ' + bySec[k].c + '/' + bySec[k].n)).join('') + '</div>' : '';
+  const byBook = {}, bySec = {};
+  S.ets.forEach(e => {
+    const b = bookOf(e);
+    const rb = byBook[b] || (byBook[b] = {n: 0, c: 0, sets: 0}); rb.n += e.total; rb.c += e.correct; rb.sets++;
+    const k = b + '|' + e.section;
+    const rs = bySec[k] || (bySec[k] = {b, sec: e.section, n: 0, c: 0, sets: 0}); rs.n += e.total; rs.c += e.correct; rs.sets++;
+  });
+  const sum = BOOKS.some(([k]) => byBook[k]) ? '<div class="stats">' + BOOKS.filter(([k]) => byBook[k]).map(([k, l]) => statTile(l, pct(byBook[k].c, byBook[k].n) + '%', plural(byBook[k].sets, ['set', 'sets']) + ', ' + byBook[k].c + '/' + byBook[k].n)).join('') + '</div>' : '';
+  const order = BOOKS.map(([k]) => k);
+  const secRows = Object.values(bySec).sort((a, b) => order.indexOf(a.b) - order.indexOf(b.b) || a.sec.localeCompare(b.sec)).map(r =>
+    '<tr><td>' + BOOK_NAME[r.b] + '</td><td>' + esc(r.sec) + '</td><td class="r">' + r.sets + '</td><td class="r">' + r.c + '/' + r.n + ' (' + pct(r.c, r.n) + '%)</td></tr>').join('');
+  const secCard = secRows ? '<div class="card"><h2>Por libro y sección</h2>' + sum + '<div class="tablewrap"><table class="tbl"><tr><th>Libro</th><th>Sección</th><th class="r">Sets</th><th class="r">Aciertos</th></tr>' + secRows + '</table></div>' +
+    (byBook.ets && (byBook.kaplan || byBook.otro) ? '<p class="muted small">Compara tu avance con los sets de ETS. Los de otros libros suelen tener otra dificultad, así que no mezcles sus porcentajes para medir cómo vas.</p>' : '') + '</div>' : '';
   const rows = S.ets.map((e, k) => ({e, k})).sort((a, b) => b.e.date.localeCompare(a.e.date)).map(({e, k}) =>
-    '<tr><td>' + fmtDate(e.date) + '</td><td>' + esc(e.section) + '</td><td>' + esc(e.source) + '</td><td class="r">' + e.correct + '/' + e.total + ' (' + pct(e.correct, e.total) + '%)</td><td class="r">' + (e.minutes ? e.minutes + ' min' : '') + '</td><td>' + esc(e.notes) + '</td><td><button class="btn small ghost" data-act="etsDel" data-k="' + k + '">Borrar</button></td></tr>').join('');
-  return '<div class="card"><h1>Libro ETS</h1><p class="muted">Tu material oficial es la mejor fuente de preguntas reales. Resuélvelo en papel o en su plataforma y registra aquí cada set para que cuente en tu progreso. Las preguntas se quedan en tu libro; aquí solo guardas tus resultados.</p>' +
-    etsForm('p', true) + '<div class="row"><button class="btn primary" data-act="etsAdd">Guardar registro</button></div></div>' +
-    sum + (rows ? '<div class="card"><h2>Historial</h2><div class="tablewrap"><table class="tbl"><tr><th>Fecha</th><th>Sección</th><th>Material</th><th class="r">Resultado</th><th class="r">Tiempo</th><th>Notas</th><th></th></tr>' + rows + '</table></div></div>' : '');
+    '<tr><td>' + fmtDate(e.date) + '</td><td>' + BOOK_NAME[bookOf(e)] + '</td><td>' + esc(e.section) + '</td><td>' + esc(e.source) + '</td><td class="r">' + e.correct + '/' + e.total + ' (' + pct(e.correct, e.total) + '%)</td><td class="r">' + (e.minutes ? e.minutes + ' min' : '') + '</td><td>' + esc(e.notes) + '</td><td><button class="btn small ghost" data-act="etsDel" data-k="' + k + '">Borrar</button></td></tr>').join('');
+  return '<div class="card"><h1>Libros</h1><p class="muted">Resuelve tus sets en papel o en su plataforma y registra aquí cada uno para que cuente en tu progreso. Usa ETS oficial para medir cómo vas, porque son preguntas como las del examen. Kaplan y otros libros sirven para practicar más volumen. Las preguntas se quedan en tus libros; aquí solo guardas tus resultados y tus notas.</p></div>' +
+    swCard() +
+    '<div class="card"><h2>Registrar un set</h2>' + etsForm('p', true) + '<p class="muted small">Si dejas Minutos vacío, se usa el tiempo del cronómetro.</p><div class="row"><button class="btn primary" data-act="etsAdd">Guardar registro</button></div></div>' +
+    secCard + (rows ? '<div class="card"><h2>Historial</h2><div class="tablewrap"><table class="tbl"><tr><th>Fecha</th><th>Libro</th><th>Sección</th><th>Set</th><th class="r">Resultado</th><th class="r">Tiempo</th><th>Notas</th><th></th></tr>' + rows + '</table></div></div>' : '');
 }
+
+/* ===== Cronómetro de Libros =====
+   Corre con la hora real, así que sigue contando si cambias de pestaña, bloqueas el celular o cierras la app.
+   Se guarda aparte del progreso (no se sube a Drive). */
+const SW_KEY = 'grePractice.stopwatch';
+let SW = (() => { try { const o = JSON.parse(localStorage.getItem(SW_KEY)); if (o && typeof o.acc === 'number') return {acc: o.acc, ts: typeof o.ts === 'number' ? o.ts : null}; } catch (e) {} return {acc: 0, ts: null}; })();
+function swStore() { try { localStorage.setItem(SW_KEY, JSON.stringify(SW)); } catch (e) {} }
+function swSecs() { return SW.acc + (SW.ts ? Math.max(0, (Date.now() - SW.ts) / 1000) : 0); }
+function swFmt(s) { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + pad(m) : m) + ':' + pad(s % 60); }
+function swClear() { SW = {acc: 0, ts: null}; swStore(); swPaint(); }
+function swCard() {
+  return '<div class="card"><h2>Cronómetro</h2><div class="swcard"><div class="swtime" id="swTime">' + swFmt(swSecs()) + '</div><div class="swbtns" id="swBtns"></div></div>' +
+    '<p class="muted small">Sigue contando aunque cambies de pestaña o bloquees el celular. Al guardar el registro se usan sus minutos y vuelve a cero.</p></div>';
+}
+function swPaint() {
+  const run = !!SW.ts, secs = swSecs();
+  const t = $('#swTime'); if (t) { t.textContent = swFmt(secs); t.classList.toggle('run', run); }
+  const b = $('#swBtns');
+  if (b) {
+    const st = (run ? 'run' : 'stop') + (secs >= 1 ? '1' : '0');
+    if (b.dataset.st !== st) {
+      b.dataset.st = st;
+      b.innerHTML = (run ? '<button class="btn" data-act="swPause">Pausar</button>' : '<button class="btn primary" data-act="swStart">' + (secs >= 1 ? 'Seguir' : 'Iniciar') + '</button>') +
+        (secs >= 1 ? '<button class="btn ghost" data-act="swReset">Reiniciar</button>' : '');
+    }
+  }
+  const m = $('#pMinutes'); if (m) m.placeholder = secs >= 1 ? 'Cronómetro: ' + plural(Math.max(1, Math.round(secs / 60)), ['min', 'min']) : 'Del cronómetro';
+  const nb = $('#navBooks'); if (nb) nb.classList.toggle('swrun', run);
+}
+A.swStart = () => { if (!SW.ts) { SW.ts = Date.now(); swStore(); } swPaint(); };
+A.swPause = () => { if (SW.ts) { SW.acc = swSecs(); SW.ts = null; swStore(); } swPaint(); };
+A.swReset = () => { swClear(); };
+setInterval(swPaint, 500);
 
 function bar(label, p, sub) {
   return '<div class="bar"><div class="bar-l">' + label + '</div><div class="bar-t"><div class="bar-f" style="width:' + (p == null ? 0 : p) + '%"></div></div><div class="bar-v">' + (p == null ? '—' : p + '%') + '</div><div class="bar-s muted small">' + sub + '</div></div>';
 }
+/* ===== Feedback semanal: continuar, dejar de hacer, cambiar ===== */
+// Semanas de lunes a domingo. Solo usa tipos con respuesta correcta o incorrecta (no los que tú mismo calificas).
+let fbMode = null;
+const FB_TYPES = ['tc', 'se', 'rc', 'quant', 'vocab', 'ctw', 'tdaily', 'tlisten', 'tbuild'];
+function weekStartOf(d) { const wd = (parseD(d).getDay() + 6) % 7; return addDays(d, -wd); }
+function weekStats(start) {
+  const t = today(), set = activeDays();
+  const st = {start, end: addDays(start, 6), days: 0, open: 0, mins: 0, types: {}, ets: 0};
+  for (let k = 0; k < 7; k++) {
+    const d = addDays(start, k); if (d > t) break; st.open++;
+    if (set.has(d)) st.days++;
+    const r = S.days[d]; if (!r) continue;
+    st.mins += (r.secs || 0) / 60;
+    Object.keys(r.t || {}).forEach(ty => { const a = st.types[ty] || (st.types[ty] = {n: 0, c: 0}); a.n += r.t[ty].n; a.c += r.t[ty].c; });
+  }
+  const wk = S.ets.filter(e => e.date >= start && e.date <= st.end);
+  st.ets = wk.length; st.etsOfficial = wk.filter(e => bookOf(e) === 'ets').length; st.etsOther = st.ets - st.etsOfficial;
+  return st;
+}
+function vocabDue() { const t = today(); return Object.values(S.vocab).filter(r => r.due <= t).length; }
+function weekFeedback(start) {
+  const w = weekStats(start), p = weekStats(addDays(start, -7));
+  if (w.days < 2) return {w, few: true};
+  const cont = [], stop = [], chg = [];
+  const P = x => Math.round(x * 100) + '%';
+  const goal = Math.min(w.open, 5);
+  const acc = FB_TYPES.filter(k => w.types[k] && w.types[k].n >= 5).map(k => ({k, n: w.types[k].n, p: w.types[k].c / w.types[k].n,
+    pp: p.types[k] && p.types[k].n >= 5 ? p.types[k].c / p.types[k].n : null}));
+  // Continuar
+  if (w.days >= goal) cont.push('Practicaste ' + w.days + ' de ' + w.open + ' días. La constancia es lo que más pesa, así que sigue con tu sesión diaria.');
+  acc.filter(a => a.p >= 0.8).sort((a, b) => b.p - a.p).slice(0, 2).forEach(a => cont.push('Vas bien en ' + INFO[a.k].name + ': ' + P(a.p) + ' de ' + a.n + ' respuestas.'));
+  acc.filter(a => a.pp !== null && a.p - a.pp >= 0.1 && a.p < 0.8).forEach(a => cont.push('Subiste en ' + INFO[a.k].name + ' de ' + P(a.pp) + ' a ' + P(a.p) + ' respecto a la semana anterior. Lo que estás haciendo ahí funciona.'));
+  if (w.etsOfficial) cont.push('Hiciste ' + plural(w.etsOfficial, ['set', 'sets']) + ' de tu material ETS. El material oficial es la mejor medida de cómo vas.');
+  if (w.etsOther) cont.push('Hiciste ' + plural(w.etsOther, ['set', 'sets']) + ' de Kaplan u otros libros. Ese volumen extra suma práctica.');
+  // Dejar de hacer
+  const missed = w.open - w.days;
+  if (w.days < goal && missed >= 2) stop.push('Dejar pasar días sin practicar: esta semana faltaron ' + plural(missed, ['día', 'días']) + '. Aunque sea una sesión de 15 minutos mantiene tus repasos al día.');
+  const due = vocabDue();
+  if (due >= 20) stop.push('Dejar que se junten las palabras: tienes ' + due + ' por repasar. Repásalas en Vocabulario antes de que se acumulen más.');
+  const fast = acc.filter(a => a.p < 0.6 && ['tc', 'se', 'rc', 'quant'].includes(a.k) && w.mins / Math.max(1, w.days) < 12);
+  if (fast.length) stop.push('Dejar de contestar con prisa: tus sesiones duran poco y fallas varias en ' + INFO[fast[0].k].name + '. Lee cada explicación aunque hayas acertado.');
+  // Cambiar
+  const weak = acc.filter(a => a.p < 0.6).sort((a, b) => a.p - b.p)[0];
+  if (weak) chg.push('En ' + INFO[weak.k].name + ' vas en ' + P(weak.p) + '. Prueba esto: ' + INFO[weak.k].tip);
+  acc.filter(a => a.pp !== null && a.pp - a.p >= 0.1 && a !== weak).forEach(a => chg.push('Bajaste en ' + INFO[a.k].name + ' de ' + P(a.pp) + ' a ' + P(a.p) + '. Ve más despacio y revisa por qué fallaste cada una.'));
+  const m = S.settings.minutes, focus = S.settings.focus || 'mix';
+  if (!weak && w.days >= goal && m < 45 && acc.length >= 2 && acc.every(a => a.p >= 0.75)) chg.push('Vas bien y con constancia. Si tienes tiempo, puedes subir la sesión a ' + (m === 15 ? 30 : 45) + ' minutos en Ajustes.');
+  [['GRE', 'gre', S.settings.examDate], ['TOEFL', 'toefl', S.settings.toeflDate]].forEach(([nm, f, dt]) => {
+    if (!dt) return; const n = diffDays(today(), dt);
+    if (n >= 0 && n <= 42 && focus !== f) chg.push('Tu ' + nm + ' es en ' + plural(n, ['día', 'días']) + '. Puedes cambiar el enfoque a solo ' + nm + ' en Ajustes para estas últimas semanas.');
+  });
+  if (w.etsOther && !w.etsOfficial) chg.push('Esta semana usaste solo Kaplan u otros libros. Haz también un set de ETS a la semana para medir cómo vas con preguntas como las del examen.');
+  else if (!w.ets && (S.settings.examDate || S.settings.toeflDate)) chg.push('No registraste práctica con tus libros. Cambia una lectura por un set de ETS al menos una vez por semana.');
+  return {w, cont, stop, chg};
+}
+function fbCard() {
+  const thisW = weekStartOf(today()), lastW = addDays(thisW, -7);
+  if (!fbMode) fbMode = weekStats(lastW).days >= 2 ? 'last' : 'now';
+  const f = weekFeedback(fbMode === 'last' ? lastW : thisW);
+  const head = '<div class="card"><h2>Tu feedback semanal</h2><div class="seg sm">' +
+    [['last', 'Semana pasada'], ['now', 'Esta semana']].map(([k, l]) => '<button class="' + (k === fbMode ? 'on' : '') + '" data-act="fbMode" data-m="' + k + '">' + l + '</button>').join('') + '</div>' +
+    '<p class="muted small">Del ' + fmtDate(f.w.start) + ' al ' + fmtDate(f.w.end) + (fbMode === 'now' ? ', hasta hoy' : '') + ': ' + plural(f.w.days, ['día', 'días']) + ' de práctica y ' + Math.round(f.w.mins) + ' minutos.</p>';
+  if (f.few) return head + '<p class="muted">Hacen falta al menos 2 días de práctica en la semana para darte feedback. ' + (fbMode === 'last' ? 'Puedes ver cómo va esta semana.' : 'Cuando lleves 2 días, aquí aparece.') + '</p></div>';
+  const list = (title, cls, items, empty) => '<div class="fb fb-' + cls + '"><h3>' + title + '</h3>' + (items.length ? '<ul>' + items.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<p class="muted small">' + empty + '</p>') + '</div>';
+  return head + list('Continuar', 'go', f.cont, 'Todavía no hay algo claro que destacar.') + list('Dejar de hacer', 'stop', f.stop, 'Nada que dejar de hacer esta semana.') + list('Cambiar', 'chg', f.chg, 'No hace falta cambiar nada por ahora.') + '</div>';
+}
+function fbHomeNote() {
+  const lastW = addDays(weekStartOf(today()), -7);
+  if (S.fbSeen === lastW || weekStats(lastW).days < 2) return '';
+  return '<div class="card soft"><strong>Ya está tu feedback de la semana pasada:</strong> qué continuar, qué dejar de hacer y qué cambiar. <button class="btn small" data-act="fbOpen">Verlo</button></div>';
+}
+A.fbMode = el => { fbMode = el.dataset.m; render(); };
+A.fbOpen = () => { S.fbSeen = addDays(weekStartOf(today()), -7); fbMode = 'last'; A.nav({dataset: {view: 'progress'}}); };
+
 function vProgress() {
   const types = ['tc', 'se', 'rc', 'quant', 'vocab'];
   const all = types.map(k => { const a = accType(k), w = accType(k, 7); return bar(INFO[k].name, a.n ? pct(a.c, a.n) : null, a.n ? plural(a.n, ['respuesta', 'respuestas']) + (w.n ? ' · 7 días: ' + pct(w.c, w.n) + '%' : '') : 'sin datos aún'); }).join('');
@@ -1501,8 +1639,8 @@ function vProgress() {
   const tAll = ['ctw', 'tdaily', 'tlisten', 'tbuild', 'twrite', 'trepeat', 'tinterview'].map(k => { const a = accType(k), w = accType(k, 7); return bar(INFO[k].name + (SELF_TYPES.includes(k) ? ' *' : ''), a.n ? pct(a.c, a.n) : null, a.n ? (k === 'ctw' ? plural(a.n, ['palabra', 'palabras']) : k === 'trepeat' ? plural(a.n, ['frase', 'frases']) : SELF_TYPES.includes(k) ? plural(a.n, ['punto revisado', 'puntos revisados']) : plural(a.n, ['respuesta', 'respuestas'])) + (w.n ? ' · 7 días: ' + pct(w.c, w.n) + '%' : '') : 'sin datos aún'); }).join('');
   const toeflCard = '<div class="card"><h2>TOEFL iBT por tarea</h2>' + tAll + '<p class="muted small">* Writing, Listen and Repeat y la entrevista se califican con tu propia revisión, así que úsalos para ver tendencia, no como calificación oficial.</p>' +
     (S.writing.length ? '<details><summary>Tus últimos textos (' + S.writing.length + ')</summary>' + S.writing.slice().reverse().map(w => '<details class="vitem"><summary><strong>' + esc((QMAP[w.id] || {}).title || 'Texto') + '</strong><span class="ves">' + fmtDate(w.date) + ' · ' + plural(w.words, ['palabra', 'palabras']) + (w.score ? ' · revisión ' + w.score : '') + '</span></summary><div class="vbody mytext">' + esc(w.text) + '</div></details>').join('') + '</details>' : '') + '</div>';
-  return '<div class="card"><h1>Progreso</h1><div class="stats">' + statTile('Racha', plural(streak(), ['día', 'días'])) + statTile('Sesiones completas', S.sessions.length) + statTile('Palabras dominadas', vb.ok + ' de ' + VOCAB.length) + statTile('Sets ETS registrados', etsN) + '</div></div>' +
-    '<div class="card"><h2>GRE: precisión por tipo</h2>' + all + rec + '</div>' + toeflCard +
+  return '<div class="card"><h1>Progreso</h1><div class="stats">' + statTile('Racha', plural(streak(), ['día', 'días'])) + statTile('Sesiones completas', S.sessions.length) + statTile('Palabras dominadas', vb.ok + ' de ' + VOCAB.length) + statTile('Sets de libros', etsN, etsN ? BOOKS.map(([k, l]) => [l, S.ets.filter(e => bookOf(e) === k).length]).filter(x => x[1]).map(x => x[0] + ': ' + x[1]).join(' · ') : '') + '</div></div>' +
+    fbCard() + '<div class="card"><h2>GRE: precisión por tipo</h2>' + all + rec + '</div>' + toeflCard +
     '<div class="card"><h2>Minutos de práctica, últimos 14 días</h2>' + chart + '</div>' +
     '<div class="card"><h2>Banco de preguntas</h2><p class="muted">Has visto ' + Object.keys(S.q).filter(id => QMAP[id]).length + ' de ' + Object.keys(QMAP).length + ' ejercicios y ' + (VOCAB.length - vb.new) + ' de ' + VOCAB.length + ' palabras. Las que fallas vuelven a salir a los dos días.</p></div>';
 }
@@ -2107,6 +2245,7 @@ function syncCard() {
     '<p class="muted small">Si en la compu del trabajo bloquean script.google.com, la app sigue funcionando sin conexión y puedes usar el respaldo manual de abajo.</p></details></div>';
 }
 function afterRender() {
+  swPaint();
   const hb = $('#saveCloseBtn');
   if (hb) { hb.hidden = !syncOn() || view === 'closed'; hb.disabled = syncState.busy; }
 }
