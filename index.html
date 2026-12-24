@@ -62,6 +62,14 @@ p{margin:0 0 10px}
 .btn.ghost:hover{color:var(--text);border-color:var(--line)}
 .btn.danger{color:var(--no);border-color:var(--no)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
+/* Botones para escuchar: se ven como botón (fondo, borde y bocina) y son fáciles de tocar en el celular */
+.btn.speak{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 18px;font-size:15px;font-weight:600;line-height:1.2;border-radius:999px;border:1.5px solid var(--accent);background:var(--accent-soft);color:var(--accent);-webkit-tap-highlight-color:transparent;vertical-align:middle}
+.btn.speak.primary{background:var(--accent);color:var(--on-accent)}
+.btn.speak:hover{filter:brightness(1.05)}
+.btn.speak:active{transform:scale(.96)}
+.btn.speak:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.speak svg{width:20px;height:20px;flex:none}
+.btn.speak.big{min-height:50px;padding:12px 24px;font-size:16px}
 .plan{list-style:none;padding:0;margin:14px 0 6px;border-top:1px solid var(--line)}
 .plan li{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line)}
 .pl-name{font-weight:600;min-width:200px}
@@ -144,6 +152,16 @@ table.qc td+td,table.qc th+th{border-left:1px solid var(--line)}
 .num{display:flex;gap:10px;align-items:center;font-weight:600}
 .num input{font:inherit;font-size:18px;width:140px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--text)}
 .ans{margin-bottom:6px}
+.ex-h{font-weight:700;font-size:14.5px;margin:12px 0 4px}
+.ex-no{border-left:3px solid var(--no);padding-left:10px;margin:8px 0}
+.ex-no p{margin:3px 0 8px;line-height:1.45}
+.ex-no .pick{margin-bottom:2px}
+ol.why{margin:4px 0;padding-left:22px}
+ol.why li{margin:5px 0;line-height:1.45}
+.fb details.exo{margin-top:12px}
+.exo summary{font-weight:600;font-size:14px}
+.exo ul{margin:6px 0 0;padding-left:18px}
+.exo li{margin:6px 0;line-height:1.45}
 /* formularios */
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0}
 .form label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted);font-weight:600}
@@ -740,6 +758,263 @@ const TINTERVIEW = [
   {id:"i3", topic:"Your city", qs:["What do you like most about the city where you live?","How do people in your city usually get around?","Do you think big cities are better places to live than small towns? Explain.","What is one thing your local government should do to improve quality of life?"]},
   {id:"i4", topic:"Free time and travel", qs:["What do you enjoy doing on weekends?","Tell me about a place you would like to visit, and why.","Do you think people should travel more to learn about other cultures?","Some people say that vacations are a waste of money. How would you respond?"]}
 ];
+
+/* Explicaciones por pregunta: why = pasos de por qué la correcta lo es; no = por qué falla cada opción (null en la correcta);
+   yes = nota si no marcaste una correcta (Select all that apply); num = errores comunes en respuestas numéricas. */
+const EXPL = {
+/* GRE Verbal: Text Completion y Sentence Equivalence */
+tc1: {why: ["La pista está después de la coma: “offering few recommendations that anyone could actually act upon” (casi ninguna recomendación se podía aplicar).", "“Although… praised for its thoroughness” marca contraste: el informe era muy completo, pero sus conclusiones NO eran claras ni útiles.", "Buscas una palabra como “vagas”: nebulous = vago, impreciso."],
+  no: [["Incisive = agudo, que va directo al punto. Unas conclusiones incisivas sí darían recomendaciones útiles: va al revés.", null, "Controversial = polémico. La oración no habla de desacuerdo; habla de que nada se podía aplicar.", "Exhaustive = exhaustivo, completo. Repite el elogio (thoroughness), pero “although” pide un contraste.", "Pragmatic = práctico. Unas conclusiones prácticas sí se podrían aplicar: va al revés."]]},
+tc2: {why: ["“Far from being the ___ figure his detractors described” = lejos de ser como lo pintaban sus críticos: en realidad NO era así.", "Lo que sí era: escuchaba con paciencia y cambiaba de postura con nueva evidencia (flexible).", "El espacio es lo opuesto a flexible: intransigent = intransigente, que no cede."],
+  no: [[null, "Magnanimous = generoso, que perdona. Es una cualidad positiva; sus críticos no lo describirían así, y no se opone a cambiar de postura.", "Gregarious = sociable. La oración habla de si cambiaba de opinión, no de si era sociable.", "Erudite = erudito, culto. No tiene relación con ser flexible o inflexible.", "Laconic = de pocas palabras. Escuchar con paciencia no es lo opuesto a hablar poco: no hay contraste."]]},
+tc3: {why: ["Pista: “preferring to let the interviewees’ words speak for themselves” (prefería que hablaran los entrevistados).", "Si quiere que hablen ellos, ella habla poco: su comentario era mínimo.", "Sparse = escaso, poco."],
+  no: [["Effusive = efusivo, que se expresa con mucho entusiasmo. Hablaría mucho: es lo contrario.", null, "Polemical = polémico, que ataca o provoca. Sería meter su opinión, no dejar hablar a otros.", "Ubiquitous = omnipresente, que está en todas partes. Comentarios por todos lados es lo contrario de dejar hablar a los entrevistados.", "Strident = estridente, fuerte y áspero. Su voz dominaría, no la de los entrevistados."]]},
+tc4: {why: ["Pista: “a sample of only twelve patients” (una muestra muy pequeña).", "“Rather than conclusive” pide lo contrario de concluyente: un resultado que todavía puede cambiar.", "Provisional = provisional, preliminar."],
+  no: [["Definitive = definitivo. Es sinónimo de conclusive, justo lo que la oración dice que NO eran.", null, "Spurious = falso, espurio. Demasiado fuerte: una muestra chica hace el resultado incierto, no falso.", "Unprecedented = sin precedentes. Habla de si es nuevo, no de qué tan seguro es; no se opone a conclusive.", "Redundant = repetitivo, innecesario. No tiene relación con el tamaño de la muestra."]]},
+tc5: {why: ["Pista: “were surprised” + el álbum nuevo es experimental, difícil y áspero.", "Si se sorprendieron, esperaban lo contrario de experimental: algo predecible, hecho con la fórmula de siempre para gustar al público (crowd-pleaser).", "Formulaic = de fórmula, predecible."],
+  no: [["Avant-garde = vanguardista. Describe el álbum nuevo; si eso esperaban, no habría sorpresa.", null, "Dissonant = disonante. Se parece a “abrasive”: describe el álbum nuevo, no lo que esperaban.", "Idiosyncratic = peculiar, muy personal. Va hacia lo experimental, no hacia algo hecho para gustar a todos.", "Inscrutable = imposible de entender. Un crowd-pleaser es fácil de disfrutar: va al revés."]]},
+tc6: {why: ["Empieza por el espacio (ii), que tiene la pista más clara: “crowded with digressions and ornate metaphors” (lleno de desvíos y metáforas adornadas). Eso es recargado: overwrought.", "“But” marca contraste entre la obra temprana y la tardía. Si la tardía es recargada, la temprana era lo opuesto: sencilla, sin adornos.", "Espacio (i): spare = sobrio, sin adornos."],
+  no: [[null, "Florid = florido, muy adornado. Es la trampa: describe la obra TARDÍA, y con “but” la temprana tiene que ser lo contrario.", "Archaic = arcaico, anticuado. La oración habla de adornos, no de antigüedad."],
+       [null, "Austere = austero, sencillo. Es lo contrario de “ornate metaphors”; describiría la obra temprana.", "Lucid = claro, fácil de entender. Un texto lleno de desvíos y adornos no se percibe como claro."]]},
+tc7: {why: ["Espacio (i): “as a triumph” (como un triunfo). En público lo presentó como algo muy bueno: lo elogió = lauded.", "“Although… publicly… privately” marca contraste: en privado pensaba distinto que en público.", "Espacio (ii): si en público lo elogiaba, en privado tenía dudas: misgivings = dudas, recelos. “Serious… about its long-term value” lo confirma."],
+  no: [[null, "Questioned = cuestionó. No cuestionas algo “como un triunfo”, y se perdería el contraste con lo privado.", "Concealed = ocultó. No se oculta algo “como un triunfo”; ella lo anunció en público."],
+       [null, "Ambitions = ambiciones. “Serious ambitions about its value” no contrasta con elogiarlo en público.", "Convictions = convicciones, creencias firmes. Diría que sí creía en su valor: no hay contraste con lo público."]]},
+tc8: {why: ["Espacio (i): la definición viene después de la coma: “the product of a temporary commodity boom” (resultado de un auge temporal). Temporal = ephemeral.", "“However” marca que pasó lo contrario de lo que suponían: la economía creció de forma estable durante 20 años.", "Espacio (ii): ese crecimiento estable contradice la idea de que era temporal: undermined = socavó, debilitó esa suposición."],
+  no: [[null, "Sustainable = sostenible. Es lo contrario de “temporary”, y la oración define el espacio (i) como temporal.", "Inevitable = inevitable. “Temporary boom” habla de algo pasajero, no de algo que tenía que pasar."],
+       ["Confirmed = confirmó. Veinte años de crecimiento estable no confirman que fuera temporal; además “however” pide contraste.", null, "Anticipated = anticipó. Lo que pasó después no puede “anticipar” una suposición anterior, y no expresa contradicción."]]},
+tc9: {why: ["Espacio (i): “could spend an entire lecture on a single footnote” (una clase entera en una nota al pie). Eso es obsesión por detalles menores: pedantry = pedantería.", "Espacio (ii): “if they hoped to finish the syllabus” (si querían terminar el temario). Las desviaciones de la profesora les quitaban tiempo.", "Tenían que impedirlas antes de que empezaran: forestall = prevenir, adelantarse."],
+  no: [[null, "Brevity = brevedad. Pasar una clase entera en una nota al pie es lo contrario de breve.", "Levity = ligereza, humor. La oración habla de detalles, no de chistes."],
+       [null, "Encourage = animar. Animar sus desviaciones haría más difícil terminar el temario.", "Admire = admirar. No ayuda a terminar el temario; “if they hoped to finish” pide una acción para evitar las desviaciones."]]},
+tc10: {why: ["Espacio (i): el predecesor “announced every minor initiative with great fanfare” (anunciaba todo con bombo y platillo). Eso es ostentoso: ostentatious.", "“Unlike” marca que el nuevo director es lo contrario.", "Espacio (ii): esperaba resultados antes de anunciar nada, o sea trabajaba sin llamar la atención: unobtrusively."],
+  no: [["Reticent = reservado, callado. Es lo contrario de anunciar todo con bombo.", null, "Diffident = tímido, inseguro. Tampoco cuadra con anunciar todo con fanfarria."],
+       [null, "Conspicuously = de forma llamativa. Así trabajaba el predecesor; con “unlike” el nuevo hace lo contrario.", "Hastily = con prisa. La oración dice que esperaba los resultados, no que trabajaba rápido."]]},
+tc11: {why: ["Idea general: desde fuera el consenso parece sólido, pero por dentro sigue habiendo desacuerdo.", "Espacio (i): lo que sugieren los relatos populares es un bloque uniforme y sólido: monolithic. “Rarely as ___ as” dice que en realidad no lo es.", "Espacio (ii): una tregua entre gente que “continue to dispute” (sigue discutiendo) es temporal: provisional.", "Espacio (iii): “today’s orthodoxy may well be ___ by tomorrow’s data”: lo que hoy se acepta puede caer: overturned."],
+  no: [[null, "Fragile = frágil. Así es el consenso en realidad, no como lo pintan los relatos populares. “Rarely as fragile as” diría lo contrario de lo que quiere el texto.", "Contentious = conflictivo. Igual que fragile: describe la realidad, no la imagen popular."],
+       [null, "Permanent = permanente. Si siguen discutiendo detalles importantes, la tregua no es permanente.", "Unanimous = unánime. Contradice “continue to dispute important details”."],
+       [null, "Vindicated = confirmado, reivindicado. El texto insiste en que el consenso es menos firme de lo que parece: el punto es que puede caer.", "Anticipated = anticipado. Los datos de mañana no “anticipan” la ortodoxia de hoy; no tiene sentido en la oración."]]},
+tc12: {why: ["Espacio (i): la definición está en la misma oración: “her refusal to commit to any position… a way to avoid blame”. No comprometerse para evitar culpas = equivocation (respuestas ambiguas para evadir).", "Espacio (ii): “this ___” es la misma conducta vista por sus partidarios: no decidirse = hesitancy (duda). Ellos la ven como prudencia.", "Espacio (iii): comprometerse sería imprudente (reckless) solo si las proyecciones de ingresos no son confiables: uncertain."],
+  no: [[null, "Extravagance = derroche. La crítica es sobre no comprometerse, no sobre gastar mucho.", "Candor = franqueza. Alguien franco sí diría su postura: es lo contrario de evadir."],
+       [null, "Decisiveness = firmeza, decisión. Es justo lo que ella NO mostró.", "Profligacy = despilfarro. No describe la conducta de no comprometerse."],
+       [null, "Robust = sólido. Con proyecciones sólidas, comprometerse sería razonable, no “reckless”.", "Transparent = claro. Con información clara tampoco sería imprudente comprometerse."]]},
+tc13: {why: ["Espacio (i): “less ___ than their reputations suggest”, y su reputación era de “careful observers”. Eran MENOS cuidadosos de lo que se cree: rigorous.", "Espacio (ii): “without verification” (sin verificar): aceptaban los reportes de corresponsales sin preparación = accepted.", "Espacio (iii): “turn out to be ___ secondhand accounts”: el giro es negativo, relatos de segunda mano adornados o exagerados = embellished."],
+  no: [["Credulous = crédulo. Es la trampa: sí eran crédulos (aceptaban sin verificar). “Less credulous than their reputations” diría lo contrario.", null, "Eclectic = variado. La oración habla de rigor, no de variedad de intereses."],
+       [null, "Scrutinized = examinaron con cuidado. Contradice “without verification”.", "Dismissed = descartaron. Si los descartaban, sus descripciones no vendrían de esos reportes."],
+       [null, "Meticulous = meticuloso. Es positivo, y el texto dice que su fama no se sostiene.", "Firsthand = de primera mano. Contradice “secondhand” en la misma frase."]]},
+tc14: {why: ["Los dos puntos anuncian la explicación: tono plano (flat monotone) mientras revisaba su teléfono.", "Es una disculpa sin interés, solo por cumplir. “Did little to placate” (casi no calmó a nadie) lo confirma.", "Perfunctory = superficial, por cumplir."],
+  no: [["Heartfelt = sincera, de corazón. Es lo contrario de hablar en tono plano mirando el teléfono.", null, "Effusive = efusiva, muy expresiva. Un tono plano no es efusivo.", "Contrite = arrepentida. Nada muestra arrepentimiento; parecía no importarle.", "Belated = tardía. La oración no dice cuándo se disculpó; describe cómo lo hizo."]]},
+tc15: {why: ["Los dos puntos explican la virtud: con solo tres supuestos explica lo mismo que otros modelos con docenas de parámetros.", "Explicar mucho con muy poco = sencillez, economía de supuestos.", "Parsimony = parsimonia. En ciencia es una virtud: la explicación más simple. (En otros contextos significa tacañería.)"],
+  no: [[null, "Novelty = novedad. La oración no dice que la teoría sea nueva; compara cuántos supuestos usa.", "Ambiguity = ambigüedad. No es una virtud y no tiene que ver con usar pocos supuestos.", "Ubiquity = omnipresencia. La oración no habla de qué tan extendida está la teoría.", "Complexity = complejidad. Es lo contrario: tres supuestos contra docenas."]]},
+tc16: {why: ["Espacio (i): “hailed as” (aclamado como) pide algo muy positivo: landmark = histórico, un hito.", "“Though… historians now regard it” marca contraste: hoy lo ven distinto.", "Espacio (ii): los dos puntos lo explican: “changed little on the ground” (cambió poco en la práctica). Importante solo de nombre = symbolic."],
+  no: [[null, "Modest = modesto. No aclamas algo “como un logro modesto”, y se perdería el contraste con la visión actual.", "Dubious = dudoso. “Hailed as” es un elogio; dudoso es negativo."],
+       [null, "Transformative = transformador. Contradice “changed little on the ground”.", "Controversial = polémico. La explicación después de los dos puntos habla de poco impacto, no de polémica."]]},
+
+se1: {why: ["Pista: los investigadores “could not determine” si ella vio al sospechoso o solo oyó de él.", "Si no se podía saber, su relato se podía entender de dos maneras: era ambiguo.", "Equivocal = ambiguous (ambiguo). Las dos dan el mismo sentido."],
+  no: [null, null, "Detailed = detallado. Un relato detallado ayudaría a saber qué vio: va al revés. Tiene pareja (vivid), por eso parece buena.", "Vivid = vívido. Igual que detailed: haría el relato más claro, no menos.", "Credible = creíble. El problema no es si le creen, sino que no queda claro qué vio. Hace pareja con plausible.", "Plausible = verosímil. Igual que credible: no explica por qué no se podía determinar qué vio."]},
+se2: {why: ["“Despite his ___ reputation” marca contraste con cómo era en persona.", "En persona era cálido, conversador y quería oír a otros. Su reputación era lo contrario: frío, distante.", "Aloof = standoffish (distante, poco amigable)."],
+  no: [null, "Gregarious = sociable. Describe cómo era en persona; con “despite” la reputación tiene que ser lo opuesto.", "Convivial = amigable, alegre. Igual que gregarious: es la pareja trampa en la dirección equivocada.", null, "Erudite = erudito. No se opone a ser cálido y conversador: no hay contraste.", "Prolific = prolífico, que produce mucho. Tampoco se opone a ser cálido."]},
+se3: {why: ["La oración separa la INTENCIÓN (“attempt to ___”) del RESULTADO (“only made it worse”).", "“Only made it worse” indica que el resultado fue lo contrario de lo que buscaban: querían calmar la polémica.", "Defuse = quell (calmar, sofocar)."],
+  no: [null, "Exacerbate = empeorar. Es lo que pasó (el resultado), no lo que intentaban. Nadie intenta empeorar su propia polémica.", "Inflame = avivar. Igual que exacerbate: describe el resultado, no la intención.", null, "Document = documentar. Con “only made it worse” se pierde el contraste entre intento y resultado.", "Publicize = difundir. Tampoco expresa la intención de calmar la polémica."]},
+se4: {why: ["“Though” marca contraste entre los primeros ensayos y los estudios grandes.", "Los estudios grandes dicen que no era mejor que un placebo (resultado malo). Entonces al principio parecía bueno.", "Promising = encouraging (prometedor, alentador)."],
+  no: [null, "Marginal = mínimo. Si al principio también fue mínimo, no hay contraste con “no mejor que un placebo”.", "Negligible = insignificante. Igual que marginal: dice lo mismo que los estudios grandes, y “though” pide contraste.", null, "Dubious = dudoso. No contrasta con el resultado final, y no tiene pareja con el mismo sentido.", "Harmful = dañino. El texto no habla de daños, y “harmful benefits” no tiene sentido."]},
+se5: {why: ["Pista: “even her allies struggled to stay awake” (hasta sus aliados luchaban por no dormirse).", "Un discurso que da sueño es aburrido, pesado.", "Soporific (soporífero) y tedious (tedioso) dan el mismo sentido: aburrido."],
+  no: [null, null, "Incendiary = incendiario, provocador. Un discurso así despertaría a la gente, no la dormiría.", "Provocative = provocador. Igual que incendiary: va en la dirección contraria.", "Succinct = breve, conciso. Contradice “its final hour”: el discurso duró más de una hora.", "Laconic = de pocas palabras. Igual que succinct: no cuadra con un discurso tan largo."]},
+se6: {why: ["“Rather than ___” indica algo que NO hizo, opuesto a lo que sí hizo.", "Lo que sí hizo: “generously credited her work” (le dio crédito generosamente).", "Lo contrario de dar crédito es menospreciar: disparaging = belittling."],
+  no: [null, null, "Extolling = alabar. Es lo que sí hizo; “rather than” pide lo opuesto.", "Lauding = elogiar. Igual que extolling: es la pareja trampa.", "Documenting = documentar. No es lo opuesto de dar crédito generosamente.", "Replicating = replicar un experimento. No se opone a dar crédito."]},
+se7: {why: ["Pista: “closely imitating the styles of the masters” (imitando de cerca a los maestros).", "Imitar de cerca significa que no eran originales.", "Derivative = unoriginal (poco original). Ojo: en el GRE derivative casi siempre es negativo."],
+  no: [null, null, "Groundbreaking = revolucionario. Es lo contrario de imitar.", "Innovative = innovador. Igual que groundbreaking: dirección contraria.", "Ambitious = ambicioso. Imitar no dice nada de ambición, y no tiene pareja.", "Monumental = monumental, enorme. Tampoco tiene relación con imitar."]},
+se8: {why: ["Pista: “which some mistook for indifference” (algunos lo confundían con indiferencia).", "Si parecía indiferente, no mostraba emociones. Y lo hacía a propósito para no revelar sus prioridades.", "Impassive = stolid (impasible, que no muestra emoción)."],
+  no: [null, null, "Agitated = agitado. Nadie confunde a alguien agitado con alguien indiferente.", "Excitable = que se altera fácil. Igual que agitated: es la pareja opuesta.", "Generous = generoso. No se confunde con indiferencia ni ayuda a ocultar prioridades.", "Magnanimous = magnánimo. Igual que generous: no tiene relación con ocultar emociones."]},
+se9: {why: ["Pista: “had to borrow equipment” (tuvieron que pedir equipo prestado).", "Si piden prestado, les falta dinero: el financiamiento era muy poco.", "Scant = meager (escaso)."],
+  no: [null, null, "Lavish = abundante, generoso. Con mucho dinero no pedirían prestado.", "Ample = amplio, suficiente. Igual que lavish: es la pareja opuesta.", "Stable = estable. Un presupuesto estable no explica pedir equipo prestado.", "Steady = constante. Igual que stable: habla de regularidad, no de cantidad."]},
+se10: {why: ["La oración describe el estilo: “short declarative sentences and absence of ornament” (oraciones cortas y sin adornos).", "Corto y sin adornos = conciso y sobrio.", "Terse (conciso) y spare (sobrio) dan el mismo sentido."],
+  no: [null, null, "Florid = florido, adornado. Es lo contrario de “absence of ornament”.", "Ornate = recargado. Igual que florid: es la pareja opuesta.", "Opaque = difícil de entender. Oraciones cortas y simples no son difíciles; la oración no lo apoya.", "Abstruse = rebuscado, difícil. Hace pareja con opaque, pero tampoco tiene apoyo en la oración."]},
+se11: {why: ["Pista: “sudden change of position” después de “his decade of vocal opposition” (diez años en contra, en voz alta).", "Un cambio repentino después de tanto tiempo en contra confunde a la gente.", "Baffling = perplexing (desconcertante)."],
+  no: [null, null, "Predictable = predecible. Contradice “sudden” y los diez años de oposición.", "Foreseeable = previsible. Igual que predictable: es la pareja opuesta.", "Admirable = admirable. “Given his decade of opposition” explica por qué el cambio confunde, no por qué se admira.", "Laudable = loable. Hace pareja con admirable, pero la oración no lo apoya."]},
+se12: {why: ["Pista: “ranging from medieval maps to twentieth-century film reels” (desde mapas medievales hasta rollos de película).", "“Ranging from… to…” muestra mucha variedad.", "Eclectic = diverse (variado)."],
+  no: [null, null, "Homogeneous = homogéneo, todo igual. Es lo contrario de tanta variedad.", "Uniform = uniforme. Igual que homogeneous: es la pareja opuesta.", "Fragile = frágil. Los mapas viejos pueden ser frágiles, pero la oración habla de variedad, no de cuidado.", "Delicate = delicado. Hace pareja con fragile, pero la oración no lo apoya."]},
+se13: {why: ["“Dismissed as a mere ___” (descartado como un simple ___) pide algo negativo.", "“Though… proved remarkably accurate” marca contraste: lo despreciaban, pero sus advertencias resultaron ciertas. Lo veían como alguien que exagera los peligros.", "Alarmist = doomsayer (alarmista, catastrofista)."],
+  no: [null, null, "Visionary = visionario. Es positivo: describe lo que resultó ser, no cómo lo despreciaban. “Dismissed as a mere visionary” no tiene sentido.", "Prophet = profeta. Igual que visionary: es la pareja trampa en la dirección equivocada.", "Pedant = pedante. Es negativo, pero no tiene que ver con advertencias sobre peligros.", "Sycophant = adulador. También negativo, pero no tiene que ver con advertencias."]},
+se14: {why: ["“Rather than abolish it outright” (en vez de abolirla por completo): hicieron algo menos drástico que abolirla.", "Y no dejó contento a nadie, ni a quienes querían quitarla ni a quienes la defendían: fue un punto medio.", "Modify = amend (modificar)."],
+  no: [null, null, "Repeal = derogar, abolir. Es justo lo que NO hicieron (“rather than abolish”).", "Rescind = anular. Igual que repeal: es la pareja trampa que significa abolir.", "Enforce = hacer cumplir. No es un punto medio, y dejaría contentos a los defensores.", "Celebrate = celebrar. No es una alternativa a abolir, y no tiene pareja."]},
+/* GRE Verbal: Reading Comprehension */
+p1q1: {why: ["Mira qué hace cada párrafo: (1) la razón clásica para los techos verdes, bajar el calor de la ciudad; (2) mediciones nuevas: enfrían el edificio pero casi no la calle; (3) tienen otros beneficios, pero no son lo mejor para el calor en la calle.", "El autor no está en contra de los techos verdes: matiza (qualify) la razón principal que se usa para promoverlos.", "Por eso (B): qualify a commonly cited justification for a particular technology."],
+  no: ["(A) es demasiado extrema: el autor dice que sí tienen valor (“None of this means green roofs are without value”).", null, "(C) Solo se menciona en una frase del párrafo 1; no es el propósito de todo el texto.", "(D) El texto no compara costos de construcción; compara qué tan efectivos son para el calor en la calle.", "(E) El texto no cuenta cómo se descubrió el efecto isla de calor; solo lo define."]},
+p1q2: {why: ["Busca en el texto cada beneficio, uno por uno.", "Párrafo 2: “substantially cool the buildings beneath them, reducing air-conditioning costs” → la primera es correcta.", "Párrafo 3: “They retain stormwater” → la segunda también."],
+  no: [null, null, "El texto dice lo contrario: el efecto en la temperatura de la calle es “only modest”. “Substantially” es la palabra trampa."],
+  yes: ["Sí iba: el párrafo 2 dice “reducing air-conditioning costs”.", "Sí iba: el párrafo 3 dice “They retain stormwater”.", null]},
+p1q3: {why: ["Lee la oración completa: “The reason is partly geometric: warm air near rooftops tends to rise and disperse…”.", "“The reason” responde a la oración anterior: ¿por qué el efecto en la calle es solo modesto?", "El aire caliente sube y se dispersa en vez de bajar a la calle. Por eso (A): explica por qué el efecto en la calle es limitado."],
+  no: [null, "(B) El texto dice que los techos verdes enfrían los edificios, no que los calientan.", "(C) De los árboles el texto dice lo contrario: son “considerably more effective”.", "(D) El autor usa las mediciones como confiables; nunca dice que tengan errores.", "(E) Cómo liberan vapor las plantas está en el párrafo 1 y no tiene relación con el aire que sube."]},
+p1q4: {why: ["La pregunta pone un objetivo concreto: bajar el calor que sienten los peatones, en la calle.", "La última oración responde eso: los árboles en las banquetas “appear to be considerably more effective for that purpose”.", "Por eso (A): dar prioridad a los árboles sobre los techos verdes."],
+  no: [null, "(B) El autor dice que los techos verdes ayudan poco con el calor de la calle; no los recomendaría para ese objetivo.", "(C) Reducir el aire acondicionado en oficinas no baja el calor que sienten los peatones.", "(D) Demasiado extrema: el autor sí propone una solución (los árboles).", "(E) El autor no duda de las mediciones ni pide repetirlas."]},
+p2q1: {why: ["Párrafo 1: presenta la tesis de la “reading revolution” (de lectura intensiva a extensiva).", "Párrafo 2: “critics have pointed out…”: resume las objeciones de los críticos.", "Tesis + objeciones = (B)."],
+  no: ["(A) El autor no defiende la tesis; si acaso, da más espacio a los críticos.", null, "(C) Que los impresos se abarataran se menciona de paso; no se explica por qué pasó.", "(D) El texto no dice que prefirieran novelas; habla de formas de leer.", "(E) Los diarios se usan como evidencia, pero nadie propone un método nuevo."]},
+p2q2: {why: ["Qué dicen los críticos: las personas cambiaban entre lectura intensiva y extensiva “depending on the text and the occasion”.", "Entonces una misma persona podía leer una novela una vez (extensiva) y un texto religioso muchas veces (intensiva).", "Eso es exactamente (A)."],
+  no: [null, "(B) Los críticos dicen que la lectura intensiva siguió en el siglo XVIII (“continued to reread favorite works”).", "(C) Los críticos usan los registros de bibliotecas como evidencia; no dicen que sean poco confiables.", "(D) Demasiado absoluta (“no effect whatsoever”). Los críticos no dicen eso.", "(E) Demasiado absoluta (“entirely without merit”). Dicen que la evidencia es débil, no que la tesis no valga nada."]},
+p2q3: {why: ["Busca lo que el texto presenta COMO objeción a la tesis (párrafo 2).", "“Many eighteenth-century readers continued to reread favorite works” → la primera es objeción.", "“Some earlier readers had already devoured large quantities of ephemeral print” → la segunda también."],
+  no: [null, null, "Que los impresos se abarataran es parte de la tesis misma (párrafo 1), no una objeción contra ella."],
+  yes: ["Sí iba: si seguían releyendo, la lectura intensiva no desapareció, contra lo que dice la tesis.", "Sí iba: si antes ya leían mucho material pasajero, la lectura extensiva no era nueva.", null]},
+p2q4: {why: ["Vuelve a la frase: “some earlier readers had already devoured large quantities of ephemeral print”.", "“Large quantities” indica que leían mucho y con ganas.", "Si cambias devoured por “read eagerly and in large amounts”, la frase conserva el sentido. Por eso (B)."],
+  no: ["(A) “Destroyed” es el sentido literal de devorar, pero los lectores no destruían los impresos.", null, "(C) Memorizar no cuadra con material pasajero (ephemeral) leído en grandes cantidades.", "(D) El texto habla de cómo leían, no de qué compraban.", "(E) Nada en la frase indica crítica."]},
+p3q1: {why: ["Párrafo 1: la explicación habitual es psicológica (a los gerentes les cuesta admitir un error).", "Párrafo 2: “But this account may be incomplete”: los economistas proponen otra explicación, los incentivos de la organización.", "Idea principal = (C): una conducta que se atribuye a la psicología también puede explicarse por los incentivos."],
+  no: ["(A) El texto dice lo contrario: “the remedy is not to train managers to ignore sunk costs”.", "(B) “Only in poorly managed companies” no aparece; el texto dice que pasa con frecuencia.", null, "(D) No están de acuerdo: el párrafo 2 empieza con “But” y presenta una explicación distinta.", "(E) “Always” es demasiado absoluto; el texto dice que cancelar “may damage” su carrera."]},
+p3q2: {why: ["La frase está en el argumento “racional”: el futuro de un proyecto debe juzgarse solo por costos y beneficios futuros.", "“Money already spent cannot be recovered and should be irrelevant”: lo gastado ya no se recupera (costo hundido), así que no debería pesar en la decisión.", "Sirve para mostrar por qué, en lo puramente económico, tomar en cuenta lo ya gastado es irracional: (A)."],
+  no: [null, "(B) El texto no dice que la mayoría de los proyectos fracasen.", "(C) La frase no habla de si los gerentes saben que se equivocaron.", "(D) Nadie propone gastar menos en proyectos nuevos.", "(E) La explicación psicológica viene después (“The usual explanation is psychological”); esta frase es el argumento económico."]},
+p3q3: {why: ["El remedio de los economistas está en la última oración: “reward them for terminating projects early when the evidence warrants”.", "La primera opción (premiar en los ascensos a quien cancela a tiempo) es ese remedio.", "La tercera (evaluar a los gerentes también por sus decisiones de cancelar) también: cambia cómo la organización los evalúa."],
+  no: [null, "El texto dice explícitamente que el remedio NO es entrenarlos para ignorar costos hundidos. Además “solely” la hace aún más extrema.", null],
+  yes: ["Sí iba: es premiar la cancelación temprana, el remedio que proponen.", null, "Sí iba: según ellos el problema está en “how organizations evaluate them”, y esto cambia esa evaluación."]},
+p3q4: {why: ["Según los economistas, cancelar un proyecto puede dañar la carrera del gerente más que seguir con él.", "Entonces seguir financiándolo es lo que más le conviene A ELLA, aunque no a la empresa. El texto lo llama “a reasonable response to the incentives”.", "Por eso (A): actúa según su propio interés racional."],
+  no: [null, "(B) El argumento supone que sí sabe que va mal; sigue para no dañar su carrera.", "(C) El texto no habla de apego a sus colegas.", "(D) El texto no dice que no conozca el concepto; dice que tiene incentivos para no aplicarlo.", "(E) No se menciona ningún consejo ni instrucciones."]},
+p4q1: {why: ["El argumento: desde que pusieron el carril, los accidentes bajaron 30%. Conclusión: el carril causó la baja.", "Para debilitar una conclusión de causa, busca otra cosa que pudo haber causado lo mismo.", "(A): en los mismos dos años bajaron el límite de velocidad de 50 a 30 km/h. Eso también explicaría menos accidentes, así que quizá el carril no fue la causa."],
+  no: [null, "(B) Que la gente quiera los carriles no dice nada sobre si reducen accidentes.", "(C) Que la calle sea muy transitada no ofrece otra causa para la baja.", "(D) Lo que hagan otras ciudades no prueba ni refuta el efecto en Elm Street.", "(E) El costo no afecta si el carril mejora la seguridad."]},
+p4q2: {why: ["Mira el salto: la evidencia es de UNA calle (Elm Street), pero la recomendación es para TODAS las calles principales.", "Ese salto solo funciona si lo que pasó en Elm Street también pasaría en las otras calles.", "Prueba negándola: si el efecto NO se repitiera en otras calles, la recomendación se cae. Por eso es (B)."],
+  no: ["(A) El costo de mantenimiento no hace falta para concluir que los carriles mejoran la seguridad.", null, "(C) Los carriles podrían reducir también choques entre autos; no hace falta que la mayoría involucre bicicletas.", "(D) Quién pidió el carril no afecta si funciona.", "(E) No hace falta: los accidentes pudieron estar estables antes, y la conclusión seguiría igual."]},
+p5q1: {why: ["Sigue el texto en orden: presenta la hipótesis (linguistic relativity).", "Dice que la versión fuerte (el lenguaje determina el pensamiento) se abandonó.", "Luego describe una versión más débil que revivió y menciona las dudas de los escépticos. Eso es exactamente (A)."],
+  no: [null, "(B) No hay dos hipótesis en competencia, sino dos versiones de la misma, y el autor no apoya ninguna abiertamente.", "(C) “Entirely false” es demasiado: la versión débil sigue viva.", "(D) Se mencionan experimentos en general; ninguno se describe en detalle ni se critican sus métodos.", "(E) El autor no predice cómo terminará el debate; dice que la pregunta sigue abierta (“the live question”)."]},
+p5q2: {why: ["La versión fuerte dice que el lenguaje determina el pensamiento.", "El ejemplo: no tienen la palabra para un color, pero lo distinguen perfectamente.", "Si pueden pensarlo sin la palabra, el lenguaje NO determina el pensamiento: es evidencia contra la versión fuerte (A)."],
+  no: [null, "(B) El ejemplo está en el párrafo de la versión fuerte y la contradice; no apoya la débil.", "(C) El ejemplo muestra lo contrario: distinguen el color igual, aunque les falte la palabra.", "(D) La replicación se menciona después, con los escépticos; no tiene relación con el ejemplo.", "(E) El ejemplo va en contra de que el vocabulario determine algo."]},
+p5q3: {why: ["El autor presenta la evidencia a favor (experimentos sobre atención y memoria).", "También da las dudas (efectos pequeños, estudios no replicados), sin descartar la idea.", "Cierra diciendo que la pregunta viva es “how, and how much”. Interés con cautela = measured interest (C)."],
+  no: ["(A) Demasiado fuerte: el autor incluye las dudas de los escépticos; no la apoya con entusiasmo.", "(B) No la descarta: dice que “has enjoyed a revival” y que la pregunta sigue viva.", null, "(D) No es indiferente: le dedica un párrafo y explica por qué importa.", "(E) Nada en el tono es hostil."]},
+p5q4: {why: ["Busca la oración de los escépticos: “Skeptics caution that such effects are typically small and that many studies have not been replicated.”", "Ahí están las dos primeras opciones.", "El ejemplo del color está en el párrafo 1 y va contra la versión FUERTE, no contra la débil."],
+  no: [null, null, "El ejemplo de los colores se usa contra la versión fuerte (párrafo 1); no es una razón de los escépticos contra la débil."],
+  yes: ["Sí iba: “such effects are typically small”.", "Sí iba: “many studies have not been replicated”.", null]},
+/* GRE Quant. En Quantitative Comparison las opciones son: A mayor, B mayor, iguales, no se puede determinar. */
+m1: {why: ["Prueba un número: con x = 1, A = 1/2 = 0.50 y B = 2/3 ≈ 0.67. Gana B.", "Prueba otro muy distinto: con x = 10, A = 10/11 ≈ 0.909 y B = 11/12 ≈ 0.917. Gana B otra vez.", "¿Por qué siempre? Una fracción n/(n+1) crece cuando n crece (se acerca a 1). A usa n = x y B usa n = x + 1, que es mayor. Por eso B siempre gana: (B)."],
+  no: ["(A) Con x = 1, A = 0.5 y B ≈ 0.67: A no es mayor, y con cualquier x > 0 pasa lo mismo.", null, "(C) Nunca son iguales: si multiplicas en cruz, x(x + 2) = (x + 1)² te deja 0 = 1, imposible.", "(D) Solo es D cuando distintos valores de x dan resultados distintos. Aquí, para todo x > 0, gana B."]},
+m2: {why: ["Calcula A: 30% de 80 = 0.30 × 80 = 24.", "Calcula B: 80% de 30 = 0.80 × 30 = 24.", "Son iguales: (C). Regla útil: a% de b siempre es igual a b% de a, porque las dos son a × b / 100."],
+  no: ["(A) A = 24, igual que B; no es mayor.", "(B) B = 24, igual que A; no es mayor.", null, "(D) Las dos son números fijos (no hay variables), así que siempre se pueden comparar. Sin incógnitas, D casi nunca es la respuesta."]},
+m3: {why: ["n² = 16 tiene dos soluciones enteras: n = 4 y n = −4.", "Si n = 4: A = 4 > 3, gana A. Si n = −4: A = −4 < 3, gana B.", "Como el resultado cambia según el caso, no se puede determinar: (D). Siempre prueba negativos."],
+  no: ["(A) Solo es cierto si n = 4. Te faltó el caso n = −4, donde gana B.", "(B) Solo es cierto si n = −4. Con n = 4, gana A.", "(C) Ni 4 ni −4 es igual a 3.", null]},
+m4: {why: ["Suma los cinco: k + (k+1) + (k+2) + (k+3) + (k+4) = 5k + 10.", "Promedio = (5k + 10) / 5 = k + 2.", "A y B son iguales para cualquier k: (C). Atajo: en números consecutivos, el promedio es el del centro."],
+  no: ["(A) El promedio es exactamente k + 2, no más.", "(B) El promedio es exactamente k + 2, no menos.", null, "(D) Aunque no sabes k, A y B valen k + 2 siempre, así que la relación sí se puede determinar."]},
+m5: {why: ["Usa un precio fácil: 100.", "Sube 20%: 100 + 20 = 120.", "Baja 20% del NUEVO precio: 20% de 120 = 24, así que 120 − 24 = 96.", "96 es 4% menos que 100: (B)."],
+  no: ["(A) Es la trampa: el 20% de bajada se calcula sobre 120, no sobre 100, así que baja más de lo que subió.", null, "(C) La dirección está al revés: terminas en 96, abajo del original.", "(D) Revisa la resta: 120 − 24 = 96, que es 4% abajo, no 2%.", "(E) Eso pasaría si solo bajara 20%; olvidaste la subida."]},
+m6: {why: ["Despeja x: 3x − 7 = 11 → 3x = 18 → x = 6.", "Sustituye en lo que te piden: 2(6) + 1 = 13.", "Respuesta (C). Ojo: te piden 2x + 1, no x."],
+  no: ["(A) 11 es el lado derecho de la ecuación, no el valor de 2x + 1.", "(B) 12 es 2x; te faltó sumar el 1.", null, "(D) 15 sale con x = 7. Revisa: 3x = 11 + 7 = 18, así que x = 6.", "(E) 19 sale con x = 9. Revisa: 18 se divide entre 3, no entre 2, así que x = 6."]},
+m7: {why: ["La razón 3 a 5 divide la clase en 3 + 5 = 8 partes iguales.", "Cada parte vale 40 / 8 = 5 alumnos.", "Mujeres = 5 partes × 5 = 25."],
+  num: {"15": "15 son los hombres (3 partes × 5). La pregunta pide mujeres.", "8": "8 es el número de partes, no de mujeres. Cada parte vale 5 alumnos.", "5": "5 es lo que vale una parte. Las mujeres son 5 partes: 5 × 5 = 25.", "24": "Tomaste 3/5 de 40. Pero 3 a 5 no es “3 de cada 5”: es 3 hombres por cada 5 mujeres, 8 partes en total."}},
+m8: {why: ["Perímetro: 2(L + W) = 30 → L + W = 15.", "El largo es el doble del ancho: L = 2W, así que 2W + W = 15 → 3W = 15 → W = 5 y L = 10.", "Área = L × W = 10 × 5 = 50: (B)."],
+  no: ["(A) 45 sería, por ejemplo, 9 × 5: perímetro 28 y el largo no es el doble. Con W = 5 y L = 10, el área es 50.", null, "(C) 56 = 8 × 7: tiene perímetro 30, pero 8 no es el doble de 7.", "(D) 60 = 10 × 6: el perímetro sería 32, no 30.", "(E) 72 = 12 × 6: el largo sí es el doble, pero el perímetro sería 36, no 30."]},
+m9: {why: ["Pasa de promedios a sumas: 4 números con promedio 15 suman 4 × 15 = 60.", "5 números con promedio 17 suman 5 × 17 = 85.", "El quinto número es la diferencia: 85 − 60 = 25."],
+  num: {"17": "17 es el nuevo promedio, no el quinto número.", "2": "2 es cuánto subió el promedio. El número nuevo tiene que jalar hacia arriba el promedio de los cinco, así que es mucho mayor.", "16": "Promediaste 15 y 17. Trabaja con sumas: 85 − 60 = 25.", "19": "Sumaste 17 + 2. Trabaja con sumas: 5 × 17 − 4 × 15 = 25."}},
+m10: {why: ["Primera canica roja: 3 rojas de 5 canicas → 3/5.", "Sin reemplazo: ahora quedan 2 rojas de 4 canicas → 2/4.", "Las dos cosas tienen que pasar, así que multiplicas: 3/5 × 2/4 = 6/20 = 3/10: (B)."],
+  no: ["(A) 9/25 = 3/5 × 3/5: es la probabilidad CON reemplazo. Aquí no regresas la canica, así que la segunda es 2/4.", null, "(C) 1/2 es solo la probabilidad de la segunda (2/4). Falta multiplicarla por la primera.", "(D) 2/5 es la probabilidad de sacar UNA azul, no de dos rojas.", "(E) 3/5 es solo la probabilidad de la primera roja. Falta multiplicar por la segunda."]},
+m11: {why: ["Calcula: 2¹⁰ = 1,024.", "Y 10³ = 1,000.", "1,024 > 1,000, gana A. Vale la pena memorizar 2¹⁰ = 1,024."],
+  no: [null, "(B) Es fácil pensar que la base 10 gana, pero hay que calcular: 2¹⁰ = 1,024 > 1,000.", "(C) Están muy cerca, pero 1,024 no es igual a 1,000.", "(D) Son números fijos, sin variables; siempre se pueden comparar."]},
+m12: {why: ["Piensa cuánto llena cada tubo en una hora: A llena 1/6 del tanque y B llena 1/3 = 2/6.", "Juntos llenan 1/6 + 2/6 = 3/6 = 1/2 tanque por hora.", "Si llenan medio tanque por hora, el tanque completo tarda 2 horas: (B). En problemas de trabajo se suman las tasas, no los tiempos."],
+  no: ["(A) 1.5 es la mitad de 3: es como si fueran dos tubos B. El tubo A es más lento, así que juntos tardan más de 1.5.", null, "(C) Con las tasas: 1/6 + 1/3 = 1/2 tanque por hora, o sea 2 horas, no 2.5.", "(D) 4.5 es el promedio de 6 y 3. Juntos tienen que tardar MENOS que el más rápido (3 h).", "(E) 9 = 6 + 3: sumaste los tiempos. Juntos tardan menos que cualquiera de los dos solo."]},
+m13: {why: ["Sustituye y = 2x en la segunda ecuación: x + 2x = 18.", "3x = 18 → x = 6.", "y = 2x = 12. Ojo: te piden y, no x."],
+  num: {"6": "6 es x. La pregunta pide y = 2x = 12.", "9": "Dividiste 18 entre 2. Pero y = 2x, así que x + y = 3x = 18 → x = 6 y y = 12.", "36": "Multiplicaste 18 × 2. Sustituye: x + 2x = 18 → x = 6 y y = 12."}},
+m14: {why: ["x es negativo. Al elevarlo al cubo sigue siendo negativo: x³ < 0.", "Al elevarlo al cuadrado se vuelve positivo: x² > 0.", "Un positivo siempre es mayor que un negativo: gana B. Ejemplo con x = −2: A = −8 y B = 4."],
+  no: ["(A) Con x = −2, A = −8 y B = 4. A nunca gana porque aquí x³ siempre es negativo.", null, "(C) Uno es negativo y el otro positivo, así que nunca son iguales (x = 0 no cuenta porque x < 0).", "(D) Para todo x < 0 gana B. Incluso con fracciones como −1/2: A = −1/8 y B = 1/4."]},
+m15: {why: ["Velocidad promedio = distancia total / tiempo total (no el promedio de las velocidades).", "Tiempos: ida 150/60 = 2.5 h; vuelta 150/40 = 3.75 h. Total 6.25 h.", "Distancia total 300 km. 300 / 6.25 = 48 km/h: (B)."],
+  no: ["(A) 45 no sale del cálculo: 300 km / 6.25 h = 48.", null, "(C) 50 es la trampa: el promedio simple de 60 y 40. Como el auto pasa más tiempo a 40, el promedio real queda debajo de 50.", "(D) 52 está arriba de 50, pero el auto pasa más tiempo yendo lento, así que el promedio tiene que quedar debajo de 50.", "(E) 55 también está arriba de 50; por la misma razón no puede ser."]},
+m16: {why: ["Encuentra el número: 0.15 × N = 36 → N = 36 / 0.15 = 240.", "Calcula 40% de 240: 0.40 × 240 = 96.", "Atajo: 10% de N es 36 / 1.5 = 24, y 40% es 4 × 24 = 96."],
+  num: {"240": "240 es el número completo. La pregunta pide el 40% de ese número: 96.", "14.4": "Calculaste el 40% de 36. Primero encuentra el número: 36 es el 15% de 240.", "90": "Dividiste 36 entre 0.40. Primero encuentra el número con el 15% (240) y luego saca su 40%: 96.", "61": "Sumaste 36 + 25. Los porcentajes no funcionan así: encuentra el número (240) y saca su 40%."}},
+/* TOEFL: Read in Daily Life y Listening */
+d1q1: {why: ["Pregúntate de qué habla casi todo el aviso: del cierre del segundo piso.", "El cierre es por renovación y termina “by the end of the month”: es temporal.", "Por eso (B): informar sobre un cierre temporal."],
+  no: ["(A) No cambia el horario de la biblioteca; habla de un piso cerrado.", null, "(C) Las salas de estudio no son nuevas: solo se reservan en otro piso mientras dura la obra.", "(D) El aviso no pide voluntarios."]},
+d1q2: {why: ["Busca “study rooms” en el aviso.", "“Study rooms on that floor can be booked on the third floor instead.” Book = reservar.", "Respuesta (C): en el tercer piso."],
+  no: ["(A) En el primer piso están las impresoras, no las salas.", "(B) El segundo piso es justo el que está cerrado.", null, "(D) El aviso no menciona otra biblioteca."]},
+d2q1: {why: ["Busca la palabra “because”: ahí suele estar la razón.", "“Because the conference room is being used for interviews on Thursday.”", "La sala no está disponible el jueves: (B)."],
+  no: ["(A) El café es el lugar NUEVO; nada dice que cierre el jueves.", null, "(C) Nadie pidió el viernes; el cambio es por la sala.", "(D) El correo no habla del menú; solo pide avisar restricciones alimentarias."]},
+d2q2: {why: ["Busca la petición: suele empezar con “Please”.", "“Please reply by Wednesday if you have any dietary restrictions.”", "Respuesta (C): avisar restricciones alimentarias antes del miércoles."],
+  no: ["(A) Del restaurante se encarga Daniela: ella le avisará.", "(B) Nunca pide llegar temprano.", null, "(D) Las entrevistas son la razón del cambio; no les pide preparar nada."]},
+d3q1: {why: ["Los primeros 30 minutos son gratis.", "45 − 30 = 15 minutos extra.", "Cada 15 minutos extra cuestan $1, así que el total es $1: (B)."],
+  no: ["(A) Solo los primeros 30 minutos son gratis; los 15 restantes se cobran.", null, "(C) $2 sería por 30 minutos extra, es decir, un viaje de 60 minutos.", "(D) $3 sería por 45 minutos extra; olvidaste que los primeros 30 son gratis."]},
+d3q2: {why: ["Busca qué pasa si la bici no se devuelve en una estación oficial.", "“Bikes left anywhere else will be charged a $20 fee.”", "Se cobra una multa: (A)."],
+  no: [null, "(B) El post no dice nada de dar la bici a otro estudiante.", "(C) No se habla de perder viajes gratis; solo de la multa.", "(D) No hay excepción la primera vez: la multa se cobra siempre."]},
+d4q1: {why: ["Revisa cada opción contra el menú, una por una.", "“Specials are not available for delivery.” → (B) es cierta.", "Las demás contradicen algún dato del menú."],
+  no: ["(A) Solo se sirven de 11:00 a 3:00, no todo el día.", null, "(C) Solo el combo de sándwich incluye bebida; la sopa y el bowl no.", "(D) Son para todos; los estudiantes solo tienen 10% de descuento."]},
+d4q2: {why: ["El bowl vegetariano cuesta $10.", "Estudiantes con credencial: 10% de descuento = $1.", "$10 − $1 = $9: (B)."],
+  no: ["(A) $8 sería un descuento de 20%, no de 10%.", null, "(C) $10 es el precio sin descuento.", "(D) $11 es más caro que el precio normal: sumaste en vez de restar."]},
+d5q1: {why: ["Busca palabras de requisito: “must”, “required”.", "“No experience is required, but applicants must be available on Tuesday and Thursday afternoons.”", "Lo único obligatorio es la disponibilidad: (B)."],
+  no: ["(A) El anuncio dice lo contrario: “No experience is required”.", null, "(C) No piden estudiar psicología; el puesto es en ese departamento.", "(D) Las 10 horas son de trabajo por semana, no de capacitación."]},
+d5q2: {why: ["Busca “To apply”.", "“Send a short cover letter and your class schedule.”", "Respuesta (B)."],
+  no: ["(A) No piden currículum ni referencias.", null, "(C) No piden calificaciones.", "(D) No piden temas de investigación."]},
+d6q1: {why: ["Busca “rains”.", "Movie night: “Outdoor field (moves to the gym if it rains).”", "Si llueve, en el gimnasio: (D)."],
+  no: ["(A) La entrada principal es el punto de reunión del tour del martes.", "(B) El Student Center es para la feria de clubes del miércoles.", "(C) El campo es el lugar normal, pero si llueve se cambia.", null]},
+d6q2: {why: ["Revisa la hora de cada evento: tour 10:00 a.m., feria 1:00–4:00 p.m., película 8:00 p.m.", "Afternoon = la tarde, más o menos de 12 a 6 p.m.", "Solo la feria de clubes cae ahí: (B)."],
+  no: ["(A) El tour es a las 10:00 a.m. (en la mañana).", null, "(C) La película es a las 8:00 p.m. (en la noche).", "(D) Sí hay uno: la feria, de 1:00 a 4:00 p.m."]},
+
+r1q: {why: ["Te preguntan si la biblioteca abre el domingo.", "(B) responde con información de horario: “I think it opens at noon” (abre, a mediodía).", "Aunque no dice “yes”, responde lo que preguntaron."],
+  no: ["(A) Habla de un libro, no del horario. La palabra “library” te hace pensar en libros: es la trampa.", null, "(C) Dice dónde está algo, no cuándo abre.", "(D) Habla de la credencial, no de si abre el domingo."]},
+r2q: {why: ["“Would you mind closing the window?” es una petición cortés: ¿podrías cerrar la ventana?", "Lo natural es aceptar.", "“Sure, no problem” acepta: (C). Ojo: con “Would you mind…?”, un “No” también acepta (no me molesta)."],
+  no: ["(A) “Yes” con “Would you mind” significaría “sí me molesta”, y luego habla de que las ventanas son nuevas: no responde.", "(B) Comenta la vista; no responde a la petición.", null, "(D) Dice quién la abrió, pero no acepta ni rechaza cerrarla."]},
+r3q: {why: ["“How did your presentation go?” = ¿cómo te fue en tu presentación?", "Se responde con una opinión de cómo salió.", "“Better than I expected” es esa opinión: (B)."],
+  no: ["(A) Dice cuándo empieza (futuro), pero la pregunta es en pasado sobre cómo salió.", null, "(C) Trampa con la palabra “go”: dice cómo llegó (en autobús), no cómo le fue.", "(D) Dice dónde fue, no cómo salió."]},
+r4q: {why: ["Es una pregunta de sí o no sobre un plan: ¿vienes al grupo de estudio esta noche?", "(C) dice que no y da la razón: tiene que trabajar tarde.", "Responde directo a la pregunta."],
+  no: ["(A) Dice qué estudiaron (pasado), no si va a ir esta noche.", "(B) “It was last night” contradice la pregunta: el grupo es esta noche.", null, "(D) Comenta el tamaño del grupo; no dice si va."]},
+r5q: {why: ["“Why don’t we…?” no pide una razón: es una sugerencia (¿y si tomamos un descanso?).", "Lo natural es aceptar o rechazar la sugerencia.", "“Good idea, I need some coffee” la acepta: (B)."],
+  no: ["(A) Trampa clásica: “Because…” responde como si te pidieran una razón. Además “broken” suena parecido a “break”.", null, "(C) Trampa de sonido: “took” repite “take”, pero no responde a la sugerencia.", "(D) Repite “short”, pero no acepta ni rechaza la idea."]},
+r6q: {why: ["“Has the professor posted the grades yet?” pregunta si algo ya pasó.", "La respuesta natural es “sí” o “todavía no”.", "“Not yet, maybe tomorrow” responde directo: (B)."],
+  no: ["(A) Dice qué materia da el profesor, no si ya publicó las calificaciones.", null, "(C) Trampa de sonido: “post office” repite “post”, pero habla del correo.", "(D) Habla de sus calificaciones en general, no de si ya están publicadas."]},
+r7q: {why: ["“Could you send me the notes?” es una petición.", "Lo natural es aceptar o rechazar.", "“Sure, I’ll email them tonight” acepta con un plan concreto: (A)."],
+  no: [null, "(B) Habla de una clase cancelada la semana pasada, pero la pregunta es sobre la clase de hoy.", "(C) Habla de un cuaderno; no responde a la petición.", "(D) Dice qué día es, pero no responde."]},
+r8q: {why: ["La persona cuenta un problema: no encuentra sus llaves.", "Ante un problema, lo natural es ayudar o sugerir algo.", "“Did you check your jacket pocket?” sugiere dónde buscar: (C)."],
+  no: ["(A) Habla de la puerta, pero no ayuda a encontrar las llaves.", "(B) Habla de su carro; no responde al problema.", null, "(D) Comenta el precio de las llaves; no ayuda."]},
+r9q: {why: ["“Which bus…?” pide identificar un autobús específico.", "La respuesta tiene que decir cuál.", "“The number 12, from the main station” lo identifica: (B)."],
+  no: ["(A) “Yes” no responde una pregunta con “which”: no es pregunta de sí o no.", null, "(C) Dice que prefiere volar, pero no responde cuál autobús va.", "(D) Habla de un autobús que SALE del aeropuerto, y no dice cuál."]},
+r10q: {why: ["“Is this seat taken?” = ¿está ocupado este asiento?", "Si está libre, la respuesta es “No” (no está ocupado).", "“No, go ahead” = no está ocupado, siéntate: (C)."],
+  no: ["(A) Trampa de sonido: “took” suena como “taken”, pero habla del tren.", "(B) Comenta el asiento, pero no dice si está libre.", null, "(D) Se contradice: “Yes” significa que está ocupado, y luego invita a sentarse."]},
+r11q: {why: ["“When” pide un momento. “Due” = fecha de entrega.", "La respuesta tiene que dar una fecha.", "“Next Monday, before class” da la fecha: (B)."],
+  no: ["(A) Dice de qué trata la tarea, no cuándo se entrega.", null, "(C) Trampa de sonido: “assigned” se parece a “assignment”, y lo dice como si fuera el profesor.", "(D) Dice dónde, no cuándo."]},
+r12q: {why: ["Te cuentan un plan: quiere cambiar de carrera (major).", "Lo natural es mostrar interés o preguntar más.", "“Really? What would you switch to?” hace eso: (A)."],
+  no: [null, "(B) Trampa: “major road” usa “major” con otro sentido (carretera principal).", "(C) Repite “changed”, pero habla de su teléfono.", "(D) Comenta la universidad; no responde al plan."]},
+r13q: {why: ["Pregunta en pasado: ¿disfrutaste el concierto de anoche?", "Se responde con una opinión sobre algo que ya pasó.", "“It was amazing, the band was great” lo hace: (C)."],
+  no: ["(A) Habla de mañana; contradice “last night”.", "(B) Habla de boletos a la venta, no de si le gustó.", null, "(D) Dice que toca la guitarra; no responde."]},
+r14q: {why: ["“Can I borrow your calculator?” es una petición.", "Lo natural es aceptar, o negarse con una razón.", "“Sorry, I need it myself” se niega con una razón: (B)."],
+  no: ["(A) Dice cuándo es el examen; no responde si presta la calculadora.", null, "(C) Trampa de sonido: “calculated” se parece a “calculator”.", "(D) Dice qué clase es; no responde la petición."]},
+
+c1q1: {why: ["Escucha el inicio: el estudiante recibió un correo de libro vencido, “but I returned it last week”.", "Viene a aclarar un aviso de un libro que ya devolvió.", "Respuesta (B)."],
+  no: ["(A) No quiere renovar: ya devolvió el libro.", null, "(C) No viene a pagar; de hecho la multa se quita.", "(D) El libro es de economía, pero no lo está buscando."]},
+c1q2: {why: ["Al final el estudiante pregunta si debe dejar de usar el buzón de devolución.", "La bibliotecaria responde: “No, it’s fine. Just keep the receipt from the machine if you want proof.”", "Sugiere guardar el comprobante: (C)."],
+  no: ["(A) Dice lo contrario: “No, it’s fine”, puede seguir usando el buzón.", "(B) La multa ya se quitó; no hay nada que pagar.", null, "(D) Nunca habla de renovar."]},
+c2q1: {why: ["Hablan de cómo presentar los datos (una gráfica en vez de una tabla).", "Y se reparten el trabajo: uno hace la gráfica y la otra el resumen.", "Cómo presentar y dividir su parte del proyecto: (B)."],
+  no: ["(A) Mencionan a Professor Lee, pero no eligen profesor.", null, "(C) Los datos ya los encontró; el problema es cómo presentarlos.", "(D) Nada indica que el proyecto vaya tarde."]},
+c2q2: {why: ["La mujer pregunta: “Can you make the chart? I’ll write the summary.”", "El hombre responde: “Sure.”", "Él hará la gráfica: (C)."],
+  no: ["(A) El resumen lo escribirá ella (“I’ll write the summary”).", "(B) Nadie dice que vaya a buscar más datos.", null, "(D) Mencionan lo que dijo Professor Lee, pero nadie va a hablar con él."]},
+c3q1: {why: ["El estudiante dice: “I want to take Statistics… but it’s at the same time as my required lab.”", "Tiene dos clases a la misma hora.", "Respuesta (B)."],
+  no: ["(A) No dice que esté llena; el problema es el horario.", null, "(C) No dice que el laboratorio sea difícil; dice que es obligatorio.", "(D) No se habla de precios."]},
+c3q2: {why: ["El asesor dice que el contenido es el mismo, “but you need to manage your own schedule”.", "Y añade: “Students who set fixed study hours usually do well.”", "Implica que el éxito depende de organizar tu tiempo: (B)."],
+  no: ["(A) Dice lo contrario: “The content is the same”.", null, "(C) No dice que sea solo para estudiantes avanzados.", "(D) Nada indica que la vayan a cancelar."]},
+c4q1: {why: ["La compañera dice: “They’re repairing the heater.”", "Por eso no hay agua caliente.", "Respuesta (B)."],
+  no: ["(A) No se menciona ningún recibo sin pagar.", null, "(C) El edificio no está cerrado; solo se repara el calentador.", "(D) El gimnasio es la solución, no el problema."]},
+c4q2: {why: ["El problema: el agua caliente vuelve a las seis, y la otra persona tiene entrevista a las cuatro.", "La mujer dice: “You could use the showers at the campus gym.”", "Sugiere usar las regaderas del gimnasio: (C)."],
+  no: ["(A) Nadie propone mover la entrevista.", "(B) El administrador ya mandó un mensaje; ella no sugiere llamarle.", null, "(D) Esperar a las seis no sirve: la entrevista es a las cuatro."]},
+
+a1q1: {why: ["Lo central: el laboratorio cierra el viernes por una inspección.", "“All Friday lab sessions will be moved to next Monday at the same time.”", "Es un cambio de horario: (B)."],
+  no: ["(A) Menciona a los asistentes (teaching assistant), pero no presenta a uno nuevo.", null, "(C) Solo recuerda traer lentes de seguridad; no explica reglas en detalle.", "(D) Solo se mueve una sesión; el curso sigue."]},
+a1q2: {why: ["Busca qué pasa si no pueden ir el lunes.", "“Please contact your teaching assistant by Wednesday so we can find another time.”", "Respuesta (B)."],
+  no: ["(A) El viernes el laboratorio está cerrado.", null, "(C) Los lentes son un requisito para entrar, no una solución si no pueden ir.", "(D) No se habla de sesiones grabadas."]},
+a2q1: {why: ["El anuncio empieza con la razón: “Because of heavy snow…”", "Las clases se cancelan por la nevada: (B)."],
+  no: ["(A) No se menciona un apagón.", null, "(C) No hay ningún evento.", "(D) No se dice que sea día festivo."]},
+a2q2: {why: ["Busca “buses”.", "“Campus buses will run every fifteen minutes until 6 p.m.”", "Respuesta (B)."],
+  no: ["(A) A las 3 p.m. se cancelan las clases, no los autobuses.", null, "(C) Lo de “students who live on campus” se dice de la biblioteca y el comedor.", "(D) Corren solo hasta las 6 p.m."]},
+a3q1: {why: ["Busca la razón del cambio: “I’m giving you an extra week because…”", "“…several of you asked for more time to do research.”", "Respuesta (B)."],
+  no: ["(A) El profesor no menciona ningún viaje.", null, "(C) No se dice que la biblioteca esté cerrada.", "(D) El tema no cambió; solo la fecha."]},
+a3q2: {why: ["Pregunta con NOT: busca lo que sigue igual.", "“However, the length requirement is the same: about fifteen hundred words.”", "La extensión no cambió: (B)."],
+  no: ["(A) La fecha sí cambió: del 10 al 17 de octubre.", null, "(C) Sí cambió: habrá horas de oficina extra el martes.", "(D) El profesor empieza diciendo que hay un cambio en el syllabus."]},
+
+t1q1: {why: ["El profesor dice que los biólogos distinguen entre “true hibernation” y “torpor”.", "Explica cada uno con ejemplos y luego sus ventajas y desventajas.", "Tema principal: la diferencia entre hibernación verdadera y torpor: (B)."],
+  no: ["(A) Los osos aparecen como ejemplo, pero no se habla de que sean peligrosos.", null, "(C) Las ardillas son ejemplo de hibernación; no se habla de comida.", "(D) No se habla de migración."]},
+t1q2: {why: ["Justo después de describir la hibernación verdadera, el profesor dice: “Ground squirrels are a classic example.”", "Son el ejemplo de hibernación verdadera: (A)."],
+  no: [null, "(B) El ejemplo de torpor son los osos, no las ardillas.", "(C) No se dice que sean vulnerables por ser pequeñas.", "(D) No se menciona a las aves."]},
+t1q3: {why: ["Al final compara las dos estrategias.", "“Torpor saves less energy, but it allows the animal to respond quickly to danger.”", "La ventaja del torpor es reaccionar rápido al peligro: (C)."],
+  no: ["(A) Al revés: la hibernación ahorra MÁS energía; el torpor ahorra menos.", "(B) El ritmo cardíaco baja más en la hibernación verdadera.", null, "(D) No se compara cuánto dura cada uno."]},
+t2q1: {why: ["El profesor presenta el “decoy effect” (efecto señuelo).", "El ejemplo: agregar un tamaño mediano hace que la gente compre más el grande.", "Tema: cómo agregar una opción cambia lo que eligen los clientes: (B)."],
+  no: ["(A) El café es solo el ejemplo; no se habla de reducir costos.", null, "(C) “Always” es demasiado; además el punto es que el grande PARECE buen negocio por la comparación.", "(D) No se habla de productos nuevos, sino de cómo se comparan las opciones."]},
+t2q2: {why: ["El profesor lo dice directo: “Its job is to make the large size look attractive by comparison.”", "El mediano existe para que el grande parezca buen precio: (C)."],
+  no: ["(A) La tienda no espera vender muchos medianos; el objetivo es vender más grandes.", "(B) El chico sigue a la venta; el mediano no lo reemplaza.", null, "(D) No se habla de atraer clientes nuevos."]},
+t2q3: {why: ["Al final: “People often don’t judge prices in absolute terms. Instead, they compare the options in front of them.”", "La conclusión es que la gente juzga los precios comparando opciones: (A)."],
+  no: [null, "(B) El ejemplo muestra lo contrario: muchos terminan comprando el grande.", "(C) El profesor no dice nada de no cambiar precios.", "(D) Usa café como ejemplo, pero no dice que solo funcione con comida."]},
+t3q1: {why: ["El profesor empieza con lo que solemos pensar: que la escritura se inventó para historias o textos religiosos.", "Luego dice que en Mesopotamia la escritura más antigua se usaba para contabilidad (granos, ovejas, cerveza).", "Cierra: uno de los grandes inventos “may have started as a way to keep track of who owed what”. Idea central: (B)."],
+  no: ["(A) Es justo la idea que el profesor corrige (“we often imagine…”).", null, "(C) Las fichas representaban bienes; no se dice que fueran dinero.", "(D) Al revés: la contabilidad vino primero y la literatura después."]},
+t3q2: {why: ["Busca la teoría de las fichas.", "“People pressed the tokens on the outside so they could see what was inside without breaking the container.”", "Para saber qué había dentro sin abrirlo: (C)."],
+  no: ["(A) No se dice que fuera decoración.", "(B) No se dice que sellara mejor el recipiente.", null, "(D) Las marcas mostraban el contenido, no contaban recipientes."]},
+t3q3: {why: ["El profesor contrasta lo que “we often imagine” (historias, religión) con lo que muestran las tablillas (contabilidad).", "Implica que el origen de la escritura es más práctico de lo que la gente cree: (B)."],
+  no: ["(A) Sí da una teoría con evidencia (las tablillas); no dice que sea un misterio total.", null, "(C) Las leyes llegaron después, cuando el sistema ya estaba desarrollado.", "(D) Habla de Mesopotamia, no de Egipto, y no menciona comerciantes."]},
+};
+
 
 const CHECKS = {
   email: ["Saludo y despedida adecuados (Dear…, Best regards)", "Cubrí los tres puntos que pide la tarea", "El propósito queda claro en las primeras dos oraciones", "Tono cortés y formal, sin abreviaturas de chat", "Unas 100 palabras o más, sin errores que confundan"],
@@ -1354,7 +1629,61 @@ function feedback(expHtml) {
   return '<div id="feedback" class="fb ' + (ok ? 'ok' : 'no') + '"><div class="fb-h">' + (ok ? 'Correcto' : 'Incorrecto') + '</div>' + expHtml +
     '<div class="row"><button class="btn primary" data-act="next">Siguiente</button><span class="muted small">o presiona Enter</span></div></div>';
 }
-function speakBtn(w) { return ('speechSynthesis' in window) ? '<button class="btn small ghost" data-act="speak" data-w="' + esc(w) + '" title="Escuchar pronunciación">Escuchar</button>' : ''; }
+function whyHtml(it) {
+  const e = EXPL[it.id];
+  if (e && e.why) return '<ol class="why">' + e.why.map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>';
+  return '<p>' + esc(it.exp) + '</p>';
+}
+function explainHtml(ansHtml, it, wrong, others) {
+  let h = '';
+  if (wrong.length) h += '<div class="ex-h">Por qué tu respuesta no funciona</div><div class="ex-no">' + wrong.join('') + '</div>';
+  h += '<div class="ex-h">' + (wrong.length ? 'La respuesta correcta y por qué' : 'Por qué es correcta') + '</div>' + ansHtml + whyHtml(it);
+  if (others.length) h += '<details class="exo"><summary>Por qué fallan las otras opciones (' + others.length + ')</summary><ul>' + others.map(o => '<li>' + o + '</li>').join('') + '</ul></details>';
+  return h;
+}
+// Explicación según lo que elegiste: por qué tu opción falla, por qué la correcta funciona y, plegado, por qué fallan las demás.
+function explainFor(type, it, sel, ansHtml) {
+  const e = EXPL[it.id];
+  if (!e) return ansHtml + '<p>' + esc(it.exp) + '</p>';
+  const wrong = [], others = [];
+  const pickP = (lead, txt, note) => '<p class="pick">' + lead + ' <strong>' + esc(String(txt).replace(/[.?!]\s*$/, '')) + '</strong>.</p><p>' + esc(note) + '</p>';
+  if (type === 'tc') {
+    const multi = it.opts.length > 1;
+    it.opts.forEach((col, b) => col.forEach((o, k) => {
+      if (k === it.ans[b]) return;
+      const note = e.no[b][k];
+      if (sel && sel[b] === k) wrong.push(pickP(multi ? 'Espacio (' + ROMAN[b] + '): elegiste' : 'Elegiste', o, note));
+      else others.push((multi ? '<span class="muted">(' + ROMAN[b] + ')</span> ' : '') + esc(note));
+    }));
+  } else if (type === 'se' || (type === 'rc' && it.kind === 'multi')) {
+    const s = Array.isArray(sel) ? sel : [];
+    it.opts.forEach((o, k) => {
+      const isAns = it.ans.includes(k), picked = s.includes(k);
+      if (!isAns && picked) wrong.push(pickP('Marcaste', o, e.no[k]));
+      else if (isAns && !picked) {
+        let note = e.yes && e.yes[k];
+        if (!note) { const mate = it.ans.find(a => a !== k); note = 'Sí iba: hace pareja con ' + it.opts[mate] + ' y las dos dan el mismo sentido a la oración.'; }
+        wrong.push(pickP('No marcaste', o, note));
+      } else if (!isAns) others.push(esc(e.no[k]));
+    });
+  } else if (type === 'quant' && it.kind === 'num') {
+    const v = parseNum(sel);
+    if (!(Math.abs(v - Number(it.ans)) < 1e-6)) {
+      const key = Object.keys(e.num || {}).find(x => Math.abs(parseNum(x) - v) < 1e-6);
+      wrong.push(pickP('Escribiste', String(sel).trim(), key ? e.num[key] : 'Ese número no sale de los pasos de abajo. Síguelos uno por uno y fíjate en cuál te separaste.'));
+    }
+  } else {
+    const opts = (type === 'quant' && it.kind === 'qc') ? QC_OPTS : it.opts;
+    opts.forEach((o, k) => {
+      if (k === it.ans[0]) return;
+      if (sel === k) wrong.push(pickP('Elegiste (' + LETTERS[k] + '):', o, e.no[k]));
+      else others.push(esc(e.no[k]));
+    });
+  }
+  return explainHtml(ansHtml, it, wrong, others);
+}
+const SPK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+function speakBtn(w) { return ('speechSynthesis' in window) ? '<button type="button" class="btn speak" data-act="speak" data-w="' + esc(w) + '" title="Escuchar pronunciación" aria-label="Escuchar la pronunciación de ' + esc(w) + '">' + SPK_ICON + '<span>Escuchar</span></button>' : ''; }
 
 function qVocab() {
   const cur = S.current, it = item(), fb = cur.phase === 'fb';
@@ -1362,7 +1691,9 @@ function qVocab() {
   let exp = '';
   if (fb) {
     const r = S.vocab[it.id];
-    exp = '<p><strong>' + esc(it.w) + '</strong> = ' + esc(it.es) + '</p><p class="ex">“' + esc(it.ex) + '”</p>' +
+    const picked = cur.sel != null ? VMAP[cur.opts[cur.sel]] : null;
+    exp = (picked && picked.id !== it.id ? '<div class="ex-h">Por qué tu respuesta no funciona</div><div class="ex-no"><p>Elegiste la definición de <strong>' + esc(picked.w) + '</strong> (' + esc(picked.es) + '), no la de ' + esc(it.w) + '.</p></div><div class="ex-h">La respuesta correcta</div>' : '') +
+      '<p><strong>' + esc(it.w) + '</strong> = ' + esc(it.es) + '</p><p class="ex">“' + esc(it.ex) + '”</p>' +
       (it.ff ? '<p class="ff"><strong>Ojo, hispanohablante:</strong> ' + esc(it.ff) + '</p>' : '') +
       '<p class="muted small">Vuelve a aparecer ' + (r.due === addDays(today(), 1) ? 'mañana' : 'en ' + diffDays(today(), r.due) + ' días') + '.</p>';
   }
@@ -1391,13 +1722,13 @@ function qTC() {
       it.opts.map((col, b) => '<div class="col"><div class="col-h">Blank (' + ROMAN[b] + ')</div>' +
         col.map((o, k) => optBtn('', o, k, {act: 'pick', sel: cur.sel[b] === k, fb, correct: it.ans[b] === k, extra: ' data-b="' + b + '"'})).join('') + '</div>').join('') + '</div>';
   }
-  const exp = fb ? '<p class="ans">Respuesta: ' + it.ans.map((a, b) => '<strong>' + esc(it.opts[b][a]) + '</strong>').join(', ') + '</p><p>' + esc(it.exp) + '</p>' : '';
+  const exp = fb ? explainFor('tc', it, cur.sel, '<p class="ans">Respuesta: ' + it.ans.map((a, b) => '<strong>' + esc(it.opts[b][a]) + '</strong>').join(', ') + '</p>') : '';
   return '<div class="card q"><p class="stem">' + sentence(it, cur.sel, true) + '</p>' + opts + checkRow() + feedback(exp) + '</div>';
 }
 function qSE() {
   const cur = S.current, it = item(), fb = cur.phase === 'fb';
   const opts = it.opts.map((o, k) => optBtn('', o, k, {act: 'toggle', sel: cur.sel.includes(k), fb, correct: it.ans.includes(k), square: true})).join('');
-  const exp = fb ? '<p class="ans">Respuesta: ' + it.ans.map(a => '<strong>' + esc(it.opts[a]) + '</strong>').join(' y ') + '</p><p>' + esc(it.exp) + '</p>' : '';
+  const exp = fb ? explainFor('se', it, cur.sel, '<p class="ans">Respuesta: ' + it.ans.map(a => '<strong>' + esc(it.opts[a]) + '</strong>').join(' y ') + '</p>') : '';
   return '<div class="card q"><p class="stem">' + sentence(it, null, false) + '</p>' +
     '<p class="prompt">Select the <strong>two</strong> answer choices that, when used to complete the sentence, fit the meaning of the sentence as a whole and produce completed sentences that are alike in meaning.</p>' +
     '<div class="opts">' + opts + '</div><p class="muted small">' + cur.sel.length + ' de 2 seleccionadas</p>' + checkRow() + feedback(exp) + '</div>';
@@ -1409,7 +1740,7 @@ function qRC() {
   const opts = it.opts.map((o, k) => multi
     ? optBtn('', o, k, {act: 'toggle', sel: cur.sel.includes(k), fb, correct: it.ans.includes(k), square: true})
     : optBtn(LETTERS[k], o, k, {act: 'pick', sel: cur.sel === k, fb, correct: it.ans[0] === k})).join('');
-  const exp = fb ? '<p class="ans">Respuesta: ' + it.ans.map(a => '<strong>' + LETTERS[a] + '</strong>').join(', ') + '</p><p>' + esc(it.exp) + '</p>' : '';
+  const exp = fb ? explainFor('rc', it, cur.sel, '<p class="ans">Respuesta: ' + it.ans.map(a => '<strong>' + LETTERS[a] + '</strong>').join(', ') + '</p>') : '';
   return '<div class="rc"><div class="card passage"><p class="eyebrow">' + esc(p.topic) + '</p><h2>' + esc(p.title) + '</h2>' + p.passage.map(par => '<p>' + esc(par) + '</p>').join('') + '</div>' +
     '<div class="card q"><p class="eyebrow">Question ' + qn + ' of ' + p.qs.length + ' for this passage</p>' +
     (multi ? '<p class="prompt">Consider each of the choices separately and select all that apply.</p>' : '') +
@@ -1429,7 +1760,7 @@ function qQuant() {
       '<p class="muted small">Escribe un número o una fracción como 3/4.</p>';
   }
   const ansTxt = it.kind === 'num' ? esc(it.ans) : LETTERS[it.ans[0]];
-  const exp = fb ? '<p class="ans">Respuesta: <strong>' + ansTxt + '</strong></p><p>' + esc(it.exp) + '</p>' : '';
+  const exp = fb ? explainFor('quant', it, cur.sel, '<p class="ans">Respuesta: <strong>' + ansTxt + '</strong></p>') : '';
   return '<div class="card q">' + body + checkRow() + feedback(exp) + '</div>';
 }
 function etsForm(p, withMinutes, defBook) {
@@ -2045,7 +2376,7 @@ function qDaily() {
   const cur = S.current, it = item(), fb = cur.phase === 'fb', st = TSETS[it.pid];
   const qn = st.qs.findIndex(q => q.id === it.id) + 1;
   const opts = it.opts.map((o, k) => optBtn(LETTERS[k], o, k, {act: 'pick', sel: cur.sel === k, fb, correct: it.ans[0] === k})).join('');
-  const exp = fb ? '<p class="ans">Respuesta: <strong>' + LETTERS[it.ans[0]] + '</strong></p><p>' + esc(it.exp) + '</p>' : '';
+  const exp = fb ? explainFor('tdaily', it, cur.sel, '<p class="ans">Respuesta: <strong>' + LETTERS[it.ans[0]] + '</strong></p>') : '';
   return '<div class="rc"><div class="card passage"><p class="eyebrow">' + esc(st.kind) + '</p><div class="daily">' + esc(st.text) + '</div></div>' +
     '<div class="card q"><p class="eyebrow">Question ' + qn + ' of ' + st.qs.length + '</p><p class="stem">' + esc(it.q) + '</p><div class="opts">' + opts + '</div>' + checkRow() + feedback(exp) + '</div></div>';
 }
@@ -2059,22 +2390,25 @@ function qListen() {
   const qn = st.qs.findIndex(q => q.id === it.id) + 1;
   let html = '<div class="card q"><p class="eyebrow">' + LKIND[st.kind] + '</p>' + (st.kind !== 'resp' ? '<h2>' + esc(st.title) + '</h2>' : '');
   if (tts) {
-    html += '<div class="listen"><button class="btn ' + (heard ? 'ghost' : 'primary') + '" data-act="play">' + (speaking && !heard ? 'Reproduciendo…' : heard ? 'Escuchar otra vez' : 'Escuchar el audio') + '</button>' +
+    html += '<div class="listen"><button type="button" class="btn speak' + (heard ? '' : ' primary') + '" data-act="play">' + SPK_ICON + (speaking && !heard ? 'Reproduciendo…' : heard ? 'Escuchar otra vez' : 'Escuchar el audio') + '</button>' +
       (heard ? (fb ? '' : '<span class="muted small">En el examen solo se escucha una vez.</span>') : '<button class="btn ghost small" data-act="heardDone">Ya lo escuché, ver la pregunta</button>') + '</div>';
   } else {
     html += '<p class="note">Tu navegador no tiene voz en inglés, así que aquí está el texto del audio. Léelo una sola vez, como si lo escucharas.</p>' + transcript(st);
   }
   if (!heard) return html + '<p class="muted">La pregunta aparece cuando termina el audio.</p></div>';
   const opts = it.opts.map((o, k) => optBtn(LETTERS[k], o, k, {act: 'pick', sel: cur.sel === k, fb, correct: it.ans[0] === k})).join('');
-  const exp = fb ? '<p class="ans">Respuesta: <strong>' + LETTERS[it.ans[0]] + '</strong></p><p>' + esc(it.exp) + '</p>' + (tts ? '<details><summary>Ver el texto del audio</summary>' + transcript(st) + '</details>' : '') : '';
+  const exp = fb ? explainFor('tlisten', it, cur.sel, '<p class="ans">Respuesta: <strong>' + LETTERS[it.ans[0]] + '</strong></p>') + (tts ? '<details><summary>Ver el texto del audio</summary>' + transcript(st) + '</details>' : '') : '';
   return html + (st.qs.length > 1 ? '<p class="eyebrow">Question ' + qn + ' of ' + st.qs.length + '</p>' : '') + '<p class="stem">' + esc(it.q) + '</p><div class="opts">' + opts + '</div>' + checkRow() + feedback(exp) + '</div>';
 }
+function blkOk() { const cur = S.current, blk = curBlock(); return !!(blk && blk.results[cur.i]); }
 function buildSentence(it) { let s = it.parts.join(' ').replace(/\s+([,.?!])/g, '$1'); if (!/[.?!]$/.test(s)) s += '.'; return s.charAt(0).toUpperCase() + s.slice(1); }
 function qBuild() {
   const cur = S.current, it = item(), fb = cur.phase === 'fb';
   const ans = cur.sel.length ? cur.sel.map(k => '<button class="chipbtn on" data-act="bunpick" data-i="' + k + '"' + (fb ? ' disabled' : '') + '>' + esc(it.parts[k]) + '</button>').join('') : '<span class="muted small">Toca los fragmentos de abajo en orden. Toca uno de arriba para quitarlo.</span>';
   const pool = cur.opts.filter(k => !cur.sel.includes(k)).map(k => '<button class="chipbtn" data-act="bpick" data-i="' + k + '">' + esc(it.parts[k]) + '</button>').join('');
-  const exp = fb ? '<p class="ans">Respuesta: <strong>' + esc(buildSentence(it)) + '</strong></p><p>' + esc(it.exp) + '</p>' : '';
+  const mine = fb && !blkOk() ? buildSentence({parts: cur.sel.map(k => it.parts[k])}) : '';
+  const exp = fb ? (mine ? '<div class="ex-h">Tu orden</div><div class="ex-no"><p>' + esc(mine) + '</p></div><div class="ex-h">La respuesta correcta y por qué</div>' : '') +
+    '<p class="ans">Respuesta: <strong>' + esc(buildSentence(it)) + '</strong></p><p>' + esc(it.exp) + '</p>' : '';
   return '<div class="card q"><p class="prompt">Make an appropriate sentence to respond to the question.</p><p class="stem">' + esc(it.ctx) + '</p>' +
     '<div class="buildans">' + ans + '</div>' + (fb ? '' : '<div class="buildpool">' + pool + '</div>') + checkRow() + feedback(exp) + '</div>';
 }
@@ -2109,13 +2443,13 @@ function qRepeat() {
   const cur = S.current, it = item(), fb = cur.phase === 'fb', tts = hasTTS();
   if (!fb) {
     return '<div class="card q center"><p class="prompt">Listen to the sentence and repeat it exactly as you heard it.</p>' +
-      (tts ? '<div class="listen center"><button class="btn ' + (cur.heard ? 'ghost' : 'primary') + ' big" data-act="play">' + (cur.heard ? 'Escuchar otra vez' : speaking ? 'Reproduciendo…' : 'Escuchar la frase') + '</button></div>' +
+      (tts ? '<div class="listen center"><button type="button" class="btn speak big' + (cur.heard ? '' : ' primary') + '" data-act="play">' + SPK_ICON + (cur.heard ? 'Escuchar otra vez' : speaking ? 'Reproduciendo…' : 'Escuchar la frase') + '</button></div>' +
         '<p class="muted">Repítela en voz alta en cuanto termine. En el examen tienes entre 8 y 12 segundos.</p>'
         : '<p class="note">Tu navegador no tiene voz en inglés. Lee la frase una vez, tápala y repítela de memoria.</p><p class="stem big">' + esc(it.text) + '</p>') +
       '<div class="row center"><button class="btn primary" data-act="selfDone">' + (tts ? 'Ya la repetí, ver la frase' : 'Ya la repetí') + '</button></div></div>';
   }
   return '<div class="card q center"><p class="prompt">La frase era:</p><p class="stem big">' + esc(it.text) + '</p>' +
-    (tts ? '<div class="listen center"><button class="btn ghost small" data-act="play">Escucharla otra vez</button></div>' : '') +
+    (tts ? '<div class="listen center"><button type="button" class="btn speak" data-act="play">' + SPK_ICON + 'Escucharla otra vez</button></div>' : '') +
     '<p>¿La dijiste completa, en orden y sin cambiar palabras?</p><div class="row center"><button class="btn primary" data-act="rate" data-ok="1">Sí, completa</button><button class="btn" data-act="rate" data-ok="0">Me faltó algo</button></div></div>';
 }
 function qInterview() {
@@ -2125,7 +2459,7 @@ function qInterview() {
     const talking = !!cd;
     const qtext = cur.showQ ? '<p class="stem">' + esc(it.q) + '</p>' : (tts ? '<button class="btn ghost small" data-act="showQ">Mostrar la pregunta escrita</button>' : '');
     return '<div class="card q center">' + head +
-      (tts && !talking ? '<div class="listen center"><button class="btn ghost" data-act="play">' + (speaking ? 'Reproduciendo…' : 'Escuchar la pregunta') + '</button></div>' : '') + qtext +
+      (tts && !talking ? '<div class="listen center"><button type="button" class="btn speak" data-act="play">' + SPK_ICON + (speaking ? 'Reproduciendo…' : 'Escuchar la pregunta') + '</button></div>' : '') + qtext +
       (talking ? '<div class="cdwrap"><div id="cd" class="cd">0:45</div><p>Habla ahora, en voz alta.</p></div><div class="row center"><button class="btn" data-act="selfDone">Terminé antes</button></div>'
         : '<p class="muted">Al terminar la pregunta empiezan tus 45 segundos.</p><div class="row center"><button class="btn primary" data-act="startTalk">Empezar a responder (45 s)</button></div>') + '</div>';
   }
